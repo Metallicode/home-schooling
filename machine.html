@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>The Amazing Machine</title>
+    <title>Bounce Machine</title>
     <style>
         :root {
             --bg-dark: #050508;
@@ -83,6 +83,7 @@
             font-weight: 900;
             box-shadow: 0 0 12px rgba(0, 230, 118, 0.25);
         }
+        .goal-pill.done { background: var(--green); color: #050508; cursor: pointer; }
 
         .top-actions {
             display: flex;
@@ -271,7 +272,7 @@
     <header class="topbar">
         <div class="brand" style="display:flex; align-items:center; gap:10px;">
             <a class="btn" href="index.html" title="Back to Home" style="text-decoration:none; text-shadow:none; letter-spacing:normal;">🏠 Home</a>
-            ⚙️ The Amazing Machine
+            ⚙️ Bounce Machine
         </div>
 
         <div class="level-nav">
@@ -281,7 +282,7 @@
             <button class="btn" onclick="loadRandomLevel()" title="Generate Random Puzzle">🎲</button>
         </div>
 
-        <div class="goal-pill" id="goal-pill">🎯 0 / 10</div>
+        <div class="goal-pill" id="goal-pill" onclick="reopenWin()">🎯 0 / 10</div>
 
         <div class="top-actions">
             <button class="btn active" id="btn-drip" onclick="toggleDrip()">⏸ Pause Drip</button>
@@ -520,6 +521,8 @@
     let goalCount = 0;
     let hasWon = false;
     let simTime = 0;
+    let winShownAt = 0;
+    const WIN_CLICK_GUARD_MS = 900; // ignore stray taps right as the overlay appears
 
     let armedTool = 'ramp';
     let pieces = [];
@@ -614,7 +617,23 @@
     }
 
     function updateGoalUI() {
-        document.getElementById('goal-pill').innerText = `🎯 ${Math.min(goalCount, GOAL_TARGET)} / ${GOAL_TARGET}`;
+        const pill = document.getElementById('goal-pill');
+        pill.classList.toggle('done', hasWon);
+        pill.title = hasWon ? 'Show the win screen again' : '';
+        pill.innerText = hasWon ? '✅ Complete! ▶' : `🎯 ${Math.min(goalCount, GOAL_TARGET)} / ${GOAL_TARGET}`;
+    }
+
+    function showWin() {
+        winShownAt = performance.now();
+        document.getElementById('win-overlay').classList.add('show');
+    }
+
+    function winClickTooSoon() {
+        return performance.now() - winShownAt < WIN_CLICK_GUARD_MS;
+    }
+
+    function reopenWin() {
+        if (hasWon) showWin();
     }
 
     // --- LEVEL LOADING ---
@@ -669,11 +688,13 @@
     function changeLevel(delta) { loadLevel(currentLevelIdx + delta); }
 
     function nextLevelFromWin() {
+        if (winClickTooSoon()) return;
         if (activeLevel.name.includes('Random')) loadRandomLevel();
         else loadLevel(currentLevelIdx + 1);
     }
 
     function keepWatching() {
+        if (winClickTooSoon()) return;
         document.getElementById('win-overlay').classList.remove('show');
     }
 
@@ -1092,9 +1113,10 @@
 
                 if (goalCount >= GOAL_TARGET && !hasWon) {
                     hasWon = true;
+                    updateGoalUI();
                     playSFX('win', 10);
                     spawnBurst(gx, gy, '#ffeb3b', 28);
-                    document.getElementById('win-overlay').classList.add('show');
+                    showWin();
                 }
             }
         }

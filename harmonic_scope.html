@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Harmonic Scope</title>
+    <style>
+        :root {
+            --bg-dark: #050508;
+            --panel-bg: #0e1017;
+            --card-bg: #151924;
+            --border: #252b3b;
+            --cyan: #00e5ff;
+            --pink: #ff4081;
+            --yellow: #ffeb3b;
+            --green: #00e676;
+            --text: #f1f5f9;
+            --muted: #8b95a8;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+            background: var(--bg-dark);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- TOP BAR --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            font-size: 19px;
+            font-weight: 900;
+            color: var(--cyan);
+            text-shadow: 0 0 14px rgba(0, 229, 255, 0.5);
+            letter-spacing: 1.5px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #1b2030;
+            color: var(--text);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 13px;
+            font-size: 13px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+        .btn:active { transform: scale(0.95); }
+        .btn.active {
+            background: var(--cyan);
+            color: #050508;
+            border-color: var(--cyan);
+            box-shadow: 0 0 14px rgba(0, 229, 255, 0.45);
+        }
+        .btn.sound-on {
+            background: var(--green);
+            color: #050508;
+            border-color: var(--green);
+            box-shadow: 0 0 14px rgba(0, 230, 118, 0.45);
+        }
+
+        /* --- WORKSPACE --- */
+        .workspace {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* --- LEFT CONTROLS --- */
+        .sidebar {
+            width: 300px;
+            background: var(--panel-bg);
+            border-right: 1px solid var(--border);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .section-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .section-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Mode Toggle */
+        .segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: #0a0c12;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            gap: 4px;
+        }
+        .seg-btn {
+            background: transparent;
+            color: var(--muted);
+            border: none;
+            border-radius: 7px;
+            padding: 8px 4px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .seg-btn.active {
+            background: var(--yellow);
+            color: #050508;
+            box-shadow: 0 0 12px rgba(255, 235, 59, 0.35);
+        }
+
+        /* Sliders */
+        .slider-group { display: flex; flex-direction: column; gap: 5px; }
+        .slider-header { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; }
+        .val-x { color: var(--cyan); text-shadow: 0 0 8px rgba(0, 229, 255, 0.5); }
+        .val-y { color: var(--pink); text-shadow: 0 0 8px rgba(255, 64, 129, 0.5); }
+        .val-n { color: var(--yellow); }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #252b3b;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            background: var(--yellow);
+            box-shadow: 0 0 10px var(--yellow);
+            cursor: pointer;
+        }
+        input[type="range"].slider-x::-webkit-slider-thumb {
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan);
+        }
+        input[type="range"].slider-y::-webkit-slider-thumb {
+            background: var(--pink);
+            box-shadow: 0 0 10px var(--pink);
+        }
+
+        /* Preset Chips */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+        .preset-btn {
+            background: #0e1017;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 6px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: center;
+        }
+        .preset-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: rgba(0, 229, 255, 0.08);
+        }
+        .preset-btn span {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        /* --- MAIN STAGE --- */
+        .stage {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at 58% 58%, #0d1522 0%, #030407 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 16px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        @media (max-width: 780px) {
+            .workspace { flex-direction: column-reverse; }
+            .sidebar { width: 100%; height: 42vh; border-right: none; border-top: 1px solid var(--border); }
+            .stage { height: 58vh; padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">〰️ The Harmonic Scope</div>
+        <div class="top-actions">
+            <button class="btn" id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+            <button class="btn" onclick="clearTrail()">✨ Clear Trail</button>
+            <button class="btn" id="btn-sound" onclick="toggleSound()">🔇 Sound Off</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <!-- CONTROLS -->
+        <aside class="sidebar">
+
+            <div class="section-card">
+                <div class="section-label">1. Tuning Mode</div>
+                <div class="segmented">
+                    <button class="seg-btn active" id="mode-harmonic" onclick="setMode('harmonic')">Harmonic Ratios</button>
+                    <button class="seg-btn" id="mode-free" onclick="setMode('free')">Free Drift</button>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-label">2. Channel Speeds</div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span style="color: var(--cyan);">Top Circle (X)</span>
+                        <span class="val-x" id="val-fx">3</span>
+                    </div>
+                    <input type="range" class="slider-x" id="sl-fx" min="1" max="8" step="1" value="3" oninput="onSliderChange()">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span style="color: var(--pink);">Left Circle (Y)</span>
+                        <span class="val-y" id="val-fy">2</span>
+                    </div>
+                    <input type="range" class="slider-y" id="sl-fy" min="1" max="8" step="1" value="2" oninput="onSliderChange()">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>Phase Shift</span>
+                        <span class="val-n" id="val-phase">90°</span>
+                    </div>
+                    <input type="range" id="sl-phase" min="0" max="360" step="1" value="90" oninput="onPhaseChange()">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-header">
+                        <span>Glow Trail</span>
+                        <span class="val-n" id="val-trail">Long</span>
+                    </div>
+                    <input type="range" id="sl-trail" min="120" max="1200" step="20" value="720" oninput="onTrailChange()">
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-label">3. Classic Harmonies</div>
+                <div class="preset-grid">
+                    <button class="preset-btn" onclick="applyPreset(1, 1, 90)">1 : 1<span>Circle (Unison)</span></button>
+                    <button class="preset-btn" onclick="applyPreset(1, 2, 0)">1 : 2<span>Figure-8 (Octave)</span></button>
+                    <button class="preset-btn" onclick="applyPreset(3, 2, 90)">3 : 2<span>Pretzel (Fifth)</span></button>
+                    <button class="preset-btn" onclick="applyPreset(3, 4, 90)">3 : 4<span>Knot (Fourth)</span></button>
+                    <button class="preset-btn" onclick="applyPreset(5, 4, 90)">5 : 4<span>Ribbon (Third)</span></button>
+                    <button class="preset-btn" onclick="applyPreset(5, 6, 45)">5 : 6<span>Woven Mesh</span></button>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- MULTIPLICATION-TABLE OSCILLOSCOPE CANVAS -->
+        <main class="stage">
+            <canvas id="scopeCanvas"></canvas>
+        </main>
+    </div>
+
+<script>
+    // --- STATE ---
+    let mode = 'harmonic'; // 'harmonic' | 'free'
+    let fx = 3;
+    let fy = 2;
+    let phaseDeg = 90;
+    let maxTrail = 720;
+    let isPaused = false;
+
+    let simTime = 0;
+    let trail = []; // [{ nx, ny }] in normalized -1..1 space
+
+    // --- AUDIO (Dual Harmonic Oscillators) ---
+    let audioCtx = null;
+    let oscX = null, oscY = null, masterGain = null;
+    let soundOn = false;
+
+    function toggleSound() {
+        const btn = document.getElementById('btn-sound');
+        if (!soundOn) {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.0001;
+                masterGain.connect(audioCtx.destination);
+
+                oscX = audioCtx.createOscillator();
+                oscY = audioCtx.createOscillator();
+                oscX.type = 'sine';
+                oscY.type = 'triangle';
+
+                const gainX = audioCtx.createGain();
+                const gainY = audioCtx.createGain();
+                gainX.gain.value = 0.55;
+                gainY.gain.value = 0.45;
+
+                oscX.connect(gainX); gainX.connect(masterGain);
+                oscY.connect(gainY); gainY.connect(masterGain);
+
+                oscX.start();
+                oscY.start();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            soundOn = true;
+            updateAudioFreqs();
+            masterGain.gain.setTargetAtTime(0.11, audioCtx.currentTime, 0.06);
+            btn.classList.add('sound-on');
+            btn.innerText = '🔊 Sound On';
+        } else {
+            soundOn = false;
+            if (masterGain) masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.06);
+            btn.classList.remove('sound-on');
+            btn.innerText = '🔇 Sound Off';
+        }
+    }
+
+    function updateAudioFreqs() {
+        if (!soundOn || !audioCtx) return;
+        const base = 110; // A2 base harmonic
+        oscX.frequency.setTargetAtTime(base * fx, audioCtx.currentTime, 0.04);
+        oscY.frequency.setTargetAtTime(base * fy, audioCtx.currentTime, 0.04);
+    }
+
+    // --- UI CONTROLS ---
+    function setMode(newMode) {
+        mode = newMode;
+        document.getElementById('mode-harmonic').classList.toggle('active', mode === 'harmonic');
+        document.getElementById('mode-free').classList.toggle('active', mode === 'free');
+
+        const slX = document.getElementById('sl-fx');
+        const slY = document.getElementById('sl-fy');
+
+        if (mode === 'harmonic') {
+            slX.step = '1';
+            slY.step = '1';
+            fx = Math.round(fx);
+            fy = Math.round(fy);
+            slX.value = fx;
+            slY.value = fy;
+        } else {
+            slX.step = '0.05';
+            slY.step = '0.05';
+        }
+        updateLabels();
+        updateAudioFreqs();
+    }
+
+    function onSliderChange() {
+        fx = parseFloat(document.getElementById('sl-fx').value);
+        fy = parseFloat(document.getElementById('sl-fy').value);
+        updateLabels();
+        updateAudioFreqs();
+        if (mode === 'harmonic') clearTrail();
+    }
+
+    function onPhaseChange() {
+        phaseDeg = parseFloat(document.getElementById('sl-phase').value);
+        document.getElementById('val-phase').innerText = `${Math.round(phaseDeg)}°`;
+        clearTrail();
+    }
+
+    function onTrailChange() {
+        maxTrail = parseInt(document.getElementById('sl-trail').value);
+        const lbl = maxTrail < 350 ? 'Short' : (maxTrail < 800 ? 'Medium' : 'Long');
+        document.getElementById('val-trail').innerText = lbl;
+        if (trail.length > maxTrail) trail = trail.slice(trail.length - maxTrail);
+    }
+
+    function updateLabels() {
+        const fmt = (v) => mode === 'harmonic' ? String(Math.round(v)) : v.toFixed(2);
+        document.getElementById('val-fx').innerText = fmt(fx);
+        document.getElementById('val-fy').innerText = fmt(fy);
+    }
+
+    function applyPreset(x, y, phase) {
+        setMode('harmonic');
+        fx = x; fy = y; phaseDeg = phase;
+        document.getElementById('sl-fx').value = x;
+        document.getElementById('sl-fy').value = y;
+        document.getElementById('sl-phase').value = phase;
+        document.getElementById('val-phase').innerText = `${phase}°`;
+        updateLabels();
+        updateAudioFreqs();
+        clearTrail();
+    }
+
+    function togglePause() {
+        isPaused = !isPaused;
+        const btn = document.getElementById('btn-pause');
+        btn.classList.toggle('active', isPaused);
+        btn.innerText = isPaused ? '▶ Resume' : '⏸ Pause';
+    }
+
+    function clearTrail() {
+        trail = [];
+    }
+
+    // --- CANVAS SETUP ---
+    const canvas = document.getElementById('scopeCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 800, ch = 600;
+
+    function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        cw = rect.width;
+        ch = rect.height;
+    }
+    window.addEventListener('resize', resize);
+
+    // --- RENDER LOOP ---
+    function drawCellBox(x, y, w, h, borderColor) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 14, 22, 0.85)';
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function render(dt) {
+        const dpr = window.devicePixelRatio || 1;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Step simulation with substeps so high-frequency curves stay silky smooth
+        const phaseRad = (phaseDeg * Math.PI) / 180;
+        const baseOmega = 1.45; // Comfortable visual rotation speed
+
+        if (!isPaused) {
+            const SUBSTEPS = 8;
+            const subDt = dt / SUBSTEPS;
+            for (let s = 0; s < SUBSTEPS; s++) {
+                simTime += subDt;
+                const nx = Math.cos(simTime * baseOmega * fx + phaseRad);
+                const ny = Math.sin(simTime * baseOmega * fy);
+                trail.push({ nx, ny });
+            }
+            if (trail.length > maxTrail) {
+                trail.splice(0, trail.length - maxTrail);
+            }
+        }
+
+        const curAx = simTime * baseOmega * fx + phaseRad;
+        const curAy = simTime * baseOmega * fy;
+        const curNx = Math.cos(curAx);
+        const curNy = Math.sin(curAy);
+
+        // --- MULTIPLICATION-TABLE 2x2 GRID GEOMETRY ---
+        const totalSize = Math.min(cw, ch) - 16;
+        const gap = 14;
+        const smallSize = Math.floor(totalSize * 0.27);
+        const mainSize = Math.floor(totalSize - smallSize - gap);
+
+        const originX = Math.floor((cw - (smallSize + gap + mainSize)) / 2);
+        const originY = Math.floor((ch - (smallSize + gap + mainSize)) / 2);
+
+        const mainX = originX + smallSize + gap;
+        const mainY = originY + smallSize + gap;
+        const mainCx = mainX + mainSize / 2;
+        const mainCy = mainY + mainSize / 2;
+        const amp = mainSize * 0.41;
+
+        // 1. TOP-LEFT CORNER: RATIO BADGE
+        drawCellBox(originX, originY, smallSize, smallSize, 'rgba(255, 235, 59, 0.35)');
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const fmt = (v) => mode === 'harmonic' ? String(Math.round(v)) : v.toFixed(1);
+        ctx.fillStyle = '#8b95a8';
+        ctx.font = `bold ${Math.max(10, smallSize * 0.1)}px Courier New`;
+        ctx.fillText('RATIO X : Y', originX + smallSize / 2, originY + smallSize * 0.28);
+
+        ctx.fillStyle = '#ffeb3b';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = '#ffeb3b';
+        ctx.font = `900 ${Math.max(16, smallSize * 0.23)}px Courier New`;
+        ctx.fillText(`${fmt(fx)}:${fmt(fy)}`, originX + smallSize / 2, originY + smallSize * 0.58);
+        ctx.restore();
+
+        // 2. TOP CELL: X-CHANNEL SPINNING CIRCLE
+        drawCellBox(mainX, originY, mainSize, smallSize, 'rgba(0, 229, 255, 0.4)');
+        const topCx = mainCx;
+        const topCy = originY + smallSize / 2;
+        const smallR = smallSize * 0.36;
+        const topDotX = topCx + Math.cos(curAx) * smallR;
+        const topDotY = topCy + Math.sin(curAx) * smallR;
+
+        // Circle ring
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(topCx, topCy, smallR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Radius arm
+        ctx.beginPath();
+        ctx.moveTo(topCx, topCy);
+        ctx.lineTo(topDotX, topDotY);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Glowing dot on circumference
+        ctx.beginPath();
+        ctx.arc(topDotX, topDotY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#00e5ff';
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#00e5ff';
+        ctx.fill();
+        ctx.restore();
+
+        // 3. LEFT CELL: Y-CHANNEL SPINNING CIRCLE
+        drawCellBox(originX, mainY, smallSize, mainSize, 'rgba(255, 64, 129, 0.4)');
+        const leftCx = originX + smallSize / 2;
+        const leftCy = mainCy;
+        const leftDotX = leftCx + Math.cos(curAy) * smallR;
+        const leftDotY = leftCy + Math.sin(curAy) * smallR;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(leftCx, leftCy, smallR, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 64, 129, 0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(leftCx, leftCy);
+        ctx.lineTo(leftDotX, leftDotY);
+        ctx.strokeStyle = 'rgba(255, 64, 129, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(leftDotX, leftDotY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff4081';
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = '#ff4081';
+        ctx.fill();
+        ctx.restore();
+
+        // 4. MAIN CENTER CELL: TWO-CHANNEL OSCILLOSCOPE
+        drawCellBox(mainX, mainY, mainSize, mainSize, 'rgba(0, 229, 255, 0.45)');
+
+        // Subtle CRT graticule grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.07)';
+        ctx.lineWidth = 1;
+        const divisions = 8;
+        for (let i = 1; i < divisions; i++) {
+            const gx = mainX + (mainSize * i) / divisions;
+            const gy = mainY + (mainSize * i) / divisions;
+            ctx.beginPath(); ctx.moveTo(gx, mainY); ctx.lineTo(gx, mainY + mainSize); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(mainX, gy); ctx.lineTo(mainX + mainSize, gy); ctx.stroke();
+        }
+        // Center axes
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(mainCx, mainY); ctx.lineTo(mainCx, mainY + mainSize);
+        ctx.moveTo(mainX, mainCy); ctx.lineTo(mainX + mainSize, mainCy);
+        ctx.stroke();
+        ctx.restore();
+
+        // Beam target coordinates inside Main Scope
+        const beamX = mainCx + curNx * amp;
+        const beamY = mainCy + curNy * amp;
+
+        // 5. PROJECTION LASER GUIDES (Linking the 2 circles to the beam!)
+        ctx.save();
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 1.5;
+
+        // X guide (Cyan)
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(topDotX, topDotY);
+        ctx.lineTo(beamX, mainY);
+        ctx.lineTo(beamX, mainY + mainSize);
+        ctx.stroke();
+
+        // Y guide (Magenta)
+        ctx.strokeStyle = 'rgba(255, 64, 129, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(leftDotX, leftDotY);
+        ctx.lineTo(mainX, beamY);
+        ctx.lineTo(mainX + mainSize, beamY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 6. GLOWING PHOSPHOR LISSAJOUS TRAIL
+        if (trail.length > 1) {
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Draw in glowing chunks for smooth phosphor fade
+            const CHUNKS = 14;
+            const len = trail.length;
+            for (let c = 0; c < CHUNKS; c++) {
+                const startIdx = Math.floor((c / CHUNKS) * (len - 1));
+                const endIdx = Math.floor(((c + 1) / CHUNKS) * (len - 1));
+                if (endIdx <= startIdx) continue;
+
+                const t = (c + 1) / CHUNKS; // 0 (oldest) -> 1 (newest)
+                ctx.beginPath();
+                for (let i = startIdx; i <= endIdx; i++) {
+                    const px = mainCx + trail[i].nx * amp;
+                    const py = mainCy + trail[i].ny * amp;
+                    if (i === startIdx) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+
+                // Smooth neon color blend from magenta -> cyan -> radiant white-gold at the tip
+                const hue = 185 + (1 - t) * 145;
+                ctx.strokeStyle = `hsla(${hue}, 100%, ${55 + t * 22}%, ${Math.pow(t, 1.5)})`;
+                ctx.lineWidth = 1.5 + t * 3.0;
+                ctx.shadowBlur = t * 18;
+                ctx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 7. BRIGHT PHOSPHOR BEAM HEAD
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(beamX, beamY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowBlur = 24;
+        ctx.shadowColor = '#00e5ff';
+        ctx.fill();
+        ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+        render(dt);
+        requestAnimationFrame(loop);
+    }
+
+    // --- BOOT ---
+    resize();
+    updateLabels();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

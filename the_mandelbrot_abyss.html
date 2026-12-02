@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The Mandelbrot Abyss — Endless Zoom</title>
+    <style>
+        :root {
+            --bg: #030408;
+            --glass: rgba(10, 13, 22, 0.80);
+            --border: rgba(255, 255, 255, 0.13);
+            --cyan: #00e5ff;
+            --pink: #ff4081;
+            --yellow: #ffeb3b;
+            --green: #00e676;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+        #mainCanvas { z-index: 1; }
+        #overlayCanvas { z-index: 2; pointer-events: none; }
+
+        /* --- GLASS HUD --- */
+        .hud-panel {
+            position: absolute;
+            z-index: 10;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        }
+
+        .hud-top-left {
+            top: 14px;
+            left: 14px;
+            padding: 10px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .brand {
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--cyan);
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+        }
+        .stats-row {
+            font-size: 11px;
+            color: var(--muted);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .stats-row strong { color: var(--yellow); }
+
+        .progress-track {
+            width: 100%;
+            height: 3px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--green));
+            transition: width 0.08s linear;
+        }
+
+        .hud-top-right {
+            top: 14px;
+            right: 14px;
+            padding: 8px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            max-width: 55vw;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 7px 11px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 229, 255, 0.1); }
+        .btn:active { transform: scale(0.95); }
+        .btn.active {
+            background: var(--cyan);
+            color: #030408;
+            border-color: var(--cyan);
+            box-shadow: 0 0 14px rgba(0, 229, 255, 0.45);
+        }
+        .btn.pink-active {
+            background: var(--pink);
+            color: #fff;
+            border-color: var(--pink);
+            box-shadow: 0 0 14px rgba(255, 64, 129, 0.45);
+        }
+
+        /* Bottom-Left: Equation & Orbit Math Inspector */
+        .hud-math {
+            bottom: 14px;
+            left: 14px;
+            width: 350px;
+            max-width: calc(100vw - 28px);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .eq-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .eq-formula {
+            font-size: 18px;
+            font-weight: 900;
+            color: #fff;
+        }
+        .eq-formula .z { color: var(--cyan); }
+        .eq-formula .c { color: var(--yellow); }
+
+        .status-badge {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 3px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+        .status-trapped { background: rgba(0, 229, 255, 0.18); color: var(--cyan); border: 1px solid var(--cyan); }
+        .status-escaped { background: rgba(255, 64, 129, 0.18); color: var(--pink); border: 1px solid var(--pink); }
+        .status-idle    { background: rgba(255, 255, 255, 0.08); color: var(--muted); border: 1px solid var(--border); }
+
+        .eq-desc {
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .orbit-numbers {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 11px;
+            line-height: 1.5;
+            max-height: 118px;
+            overflow-y: auto;
+            word-break: break-all;
+        }
+        .orbit-numbers .row-c { color: var(--yellow); font-weight: bold; margin-bottom: 3px; }
+        .orbit-numbers .step-trapped { color: #80deea; }
+        .orbit-numbers .step-escaped { color: #ff80ab; }
+        .orbit-numbers .step-boom { color: var(--pink); font-weight: 900; }
+
+        /* Bottom-Right: Detail */
+        .hud-bottom-right {
+            bottom: 14px;
+            right: 14px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 220px;
+            max-width: calc(100vw - 28px);
+        }
+
+        .section-lbl {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+        }
+
+        @media (max-width: 720px) {
+            .hud-bottom-right { display: none; }
+            .hud-math { width: calc(100vw - 28px); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="mainCanvas"></canvas>
+    <canvas id="overlayCanvas"></canvas>
+
+    <!-- TOP LEFT -->
+    <div class="hud-panel hud-top-left">
+        <div class="brand">🌀 MANDELBROT ABYSS • ENDLESS</div>
+        <div class="stats-row">
+            <span>Zoom: <strong id="stat-zoom">1.0×</strong></span>
+            <span>Precision: <strong id="stat-bits">64-bit</strong></span>
+            <span>Iter: <strong id="stat-iter">200</strong></span>
+            <span>Cores: <strong id="stat-cores">-</strong></span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    <!-- TOP RIGHT -->
+    <div class="hud-panel hud-top-right">
+        <button class="btn" id="btn-dive" onclick="toggleAutoDive()" title="Continuously zoom into the center">🚀 Auto-Dive</button>
+        <button class="btn active" id="btn-probe" onclick="toggleProbe()" title="Inspect z = z² + c">🔍 Orbit Probe</button>
+        <button class="btn" id="btn-palette" onclick="nextPalette()">🎨 Abyss</button>
+        <button class="btn" onclick="resetView()">⌖ Reset</button>
+        <button class="btn" onclick="savePNG()">📸 Save</button>
+    </div>
+
+    <!-- BOTTOM LEFT: EQUATION & LIVE ORBIT NUMBERS -->
+    <div class="hud-panel hud-math" id="hud-math">
+        <div class="eq-header">
+            <div class="eq-formula">
+                <span class="z">z</span><sub>n+1</sub> = <span class="z">z</span><sub>n</sub><sup>2</sup> + <span class="c">c</span>
+            </div>
+            <div class="status-badge status-idle" id="orbit-status">Hover to Test</div>
+        </div>
+        <div class="eq-desc">
+            Start at <b>z₀ = 0</b>. Square it and add <b>c</b>. Trapped points stay <b style="color:#fff">black</b>; escaping points shoot to <b>∞</b>.
+        </div>
+        <div class="orbit-numbers" id="orbit-readout">
+            Move your cursor over the set to trace an orbit, or scroll anywhere to dive endlessly!
+        </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: DETAIL -->
+    <div class="hud-panel hud-bottom-right">
+        <div class="section-lbl">
+            <span>Detail Boost</span>
+            <span id="lbl-boost" style="color:var(--cyan);">1.0×</span>
+        </div>
+        <input type="range" id="sl-boost" min="0.5" max="2.5" step="0.1" value="1.0" oninput="onBoostChange(this.value)">
+    </div>
+
+<script>
+    // =========================================================================
+    // 1. ARBITRARY-PRECISION FIXED-POINT BIGINT MATH
+    // =========================================================================
+    let precBits = 64; // Dynamically expands as you zoom deeper!
+
+    function setPrecision(newBits) {
+        newBits = Math.max(64, Math.ceil(newBits / 32) * 32);
+        if (newBits === precBits) return;
+        const diff = newBits - precBits;
+        if (diff > 0) {
+            cam.x = cam.x << BigInt(diff);
+            cam.y = cam.y << BigInt(diff);
+        } else {
+            cam.x = cam.x >> BigInt(-diff);
+            cam.y = cam.y >> BigInt(-diff);
+        }
+        precBits = newBits;
+    }
+
+    // Parse an arbitrary-length decimal string (e.g. "-0.743643887037158704752191506114774") into fixed-point BigInt
+    function decimalStrToBig(str, bits) {
+        str = str.trim();
+        const neg = str.startsWith('-');
+        if (neg || str.startsWith('+')) str = str.slice(1);
+        const parts = str.split('.');
+        const intPart = parts[0] || '0';
+        const fracPart = parts[1] || '';
+        const combined = BigInt(intPart + fracPart);
+        const denom = 10n ** BigInt(fracPart.length);
+        const val = (combined << BigInt(bits)) / denom;
+        return neg ? -val : val;
+    }
+
+    // Convert a standard JS float (even 1e-200!) into fixed-point BigInt without overflow
+    function floatToBig(val, bits) {
+        if (val === 0 || !isFinite(val)) return 0n;
+        const neg = val < 0;
+        const abs = Math.abs(val);
+        const exp = Math.floor(Math.log2(abs));
+        const mant = abs / Math.pow(2, exp); // [1, 2)
+        const mantInt = BigInt(Math.round(mant * 4503599627370496)); // * 2^52
+        const shift = bits + exp - 52;
+        const res = shift >= 0 ? (mantInt << BigInt(shift)) : (mantInt >> BigInt(-shift));
+        return neg ? -res : res;
+    }
+
+    // Convert fixed-point BigInt back to standard JS float safely for any bit width
+    function bigToFloat(b, bits) {
+        if (b === 0n) return 0;
+        const shift = bits - 52;
+        const scaled = shift >= 0 ? (b >> BigInt(shift)) : (b << BigInt(-shift));
+        return Number(scaled) / 4503599627370496;
+    }
+
+    // Format fixed-point BigInt as a decimal string with `digits` places
+    function bigToDecimalStr(b, bits, digits) {
+        const neg = b < 0n;
+        const abs = neg ? -b : b;
+        const intPart = abs >> BigInt(bits);
+        const fracMask = (1n << BigInt(bits)) - 1n;
+        const frac = abs & fracMask;
+        const scale10 = 10n ** BigInt(digits);
+        const fracDec = ((frac * scale10) >> BigInt(bits)).toString().padStart(digits, '0');
+        return `${neg ? '-' : ' '}${intPart}.${fracDec}`;
+    }
+
+    // =========================================================================
+    // 2. COLOR PALETTES (PRECOMPUTED 2048-ENTRY LUT FOR SPEED)
+    // =========================================================================
+    const PALETTE_DEFS = [
+        { name: 'Abyss',  a:[0.50,0.50,0.55], b:[0.50,0.50,0.45], c:[1.00,1.00,1.00], d:[0.00,0.15,0.32] },
+        { name: 'Solar',  a:[0.55,0.35,0.25], b:[0.45,0.45,0.35], c:[1.00,0.85,0.65], d:[0.00,0.18,0.42] },
+        { name: 'Cyber',  a:[0.50,0.50,0.50], b:[0.50,0.50,0.50], c:[1.00,1.00,1.00], d:[0.30,0.20,0.20] },
+        { name: 'Nebula', a:[0.35,0.55,0.50], b:[0.40,0.45,0.45], c:[1.00,1.00,0.80], d:[0.15,0.00,0.25] },
+        { name: 'Silver', mono: true }
+    ];
+
+    const LUT_SIZE = 2048;
+    const paletteLUTs = PALETTE_DEFS.map(p => {
+        const lut = new Uint32Array(LUT_SIZE);
+        for (let i = 0; i < LUT_SIZE; i++) {
+            const t = i / LUT_SIZE;
+            let r, g, b;
+            if (p.mono) {
+                const v = Math.pow(0.5 + 0.5 * Math.cos(6.2831853 * t), 1.2);
+                r = g = b = Math.floor(v * 255);
+            } else {
+                r = Math.floor(Math.max(0, Math.min(1, p.a[0] + p.b[0] * Math.cos(6.2831853 * (p.c[0] * t + p.d[0])))) * 255);
+                g = Math.floor(Math.max(0, Math.min(1, p.a[1] + p.b[1] * Math.cos(6.2831853 * (p.c[1] * t + p.d[1])))) * 255);
+                b = Math.floor(Math.max(0, Math.min(1, p.a[2] + p.b[2] * Math.cos(6.2831853 * (p.c[2] * t + p.d[2])))) * 255);
+            }
+            // Little-endian ABGR for Uint32Array ImageData
+            lut[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+        }
+        return lut;
+    });
+
+    const SET_BLACK_ABGR = (255 << 24) | (6 << 16) | (3 << 8) | 2;
+
+    // =========================================================================
+    // 3. STATE
+    // =========================================================================
+    const HOME = { x: '-0.5', y: '0.0', zoomLog2: 0 };
+
+    let cam = {
+        x: decimalStrToBig('-0.5', precBits),
+        y: 0n,
+        zoomLog2: 0 // zoom = 2^zoomLog2 (supports up to zoomLog2 = 900 -> 10^270x!)
+    };
+
+    let paletteIdx = 0;
+    let detailBoost = 1.0;
+    let probeEnabled = true;
+    let autoDive = false;
+    let hoverPos = null;
+    let focus = null; // screen point that gets rendered first (cursor / zoom point); null = centre
+
+    // Canvases
+    const mainCanvas = document.getElementById('mainCanvas');
+    const ctx = mainCanvas.getContext('2d');
+    const ovCanvas = document.getElementById('overlayCanvas');
+    const ovCtx = ovCanvas.getContext('2d');
+
+    let cw = window.innerWidth, ch = window.innerHeight;
+    let currentMaxIter = 200;
+
+    // Re-express a fixed-point BigInt stored at `from` bits at `to` bits
+    function alignBig(b, from, to) {
+        return to >= from ? b << BigInt(to - from) : b >> BigInt(from - to);
+    }
+
+    function getPixelScale() {
+        return 3.2 / (Math.min(cw, ch) * Math.pow(2, cam.zoomLog2));
+    }
+
+    function getMaxIter() {
+        const zoomLog10 = cam.zoomLog2 * 0.30103;
+        const base = 180 + Math.floor(Math.max(0, zoomLog10) * 95);
+        return Math.min(3800, Math.max(80, Math.floor(base * detailBoost)));
+    }
+
+    // =========================================================================
+    // 4. RENDER LAYERS
+    //    Each "generation" is one render of one view. It is composed from:
+    //      backdrop : the previous image, stretched/shifted to the new view (instant)
+    //      lo       : quarter-resolution pass, upscaled smoothly (fast, soft)
+    //      hi       : full-resolution tiles, painted from the focus point outwards
+    //    While the user keeps zooming/panning, the finished generation is simply
+    //    transformed on screen, so motion stays smooth instead of blocky.
+    // =========================================================================
+    const TILE = 64;
+    const LOW = 4;
+    const INSIDE = -1e30;
+
+    let genCanvas, genCtx, backCanvas, backCtx, hi, lo;
+
+    function makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        return c;
+    }
+
+    function makeLayer(w, h) {
+        const canvas = makeCanvas(w, h);
+        const lctx = canvas.getContext('2d');
+        const img = lctx.createImageData(w, h);
+        return {
+            canvas, ctx: lctx, img, w, h,
+            buf: new Uint32Array(img.data.buffer), // colours (alpha 0 = not computed yet)
+            vals: new Float32Array(w * h),          // smooth iteration counts, for instant recolouring
+            dirty: null
+        };
+    }
+
+    function markDirty(L, x0, y0, x1, y1) {
+        const d = L.dirty;
+        if (!d) { L.dirty = { x0, y0, x1, y1 }; return; }
+        if (x0 < d.x0) d.x0 = x0;
+        if (y0 < d.y0) d.y0 = y0;
+        if (x1 > d.x1) d.x1 = x1;
+        if (y1 > d.y1) d.y1 = y1;
+    }
+
+    function colorOf(v, lut) {
+        if (v <= -1e29) return SET_BLACK_ABGR;
+        return lut[Math.floor(((v * 0.028) % 1.0 + 1.0) % 1.0 * LUT_SIZE) & (LUT_SIZE - 1)];
+    }
+
+    // =========================================================================
+    // 5. PERTURBATION REFERENCE ORBIT (ARBITRARY PRECISION BIGINT)
+    //    Reused across frames while it stays close to the view, so panning and
+    //    zooming don't pay for a BigInt orbit every time.
+    // =========================================================================
+    let ref = null;
+
+    function computeRef() {
+        const iters = Math.min(4200, Math.ceil(currentMaxIter * 1.25) + 50); // headroom so auto-dive can reuse it
+        const R = new Float64Array(iters);
+        const I = new Float64Array(iters);
+        const shift = BigInt(precBits);
+        const shiftM1 = shift - 1n;
+        const bailoutBig = 65536n << shift;
+        const cr = cam.x;
+        const ci = cam.y;
+        let zr = 0n, zi = 0n, len = 0;
+
+        for (let n = 0; n < iters; n++) {
+            R[n] = bigToFloat(zr, precBits);
+            I[n] = bigToFloat(zi, precBits);
+            len = n + 1;
+
+            const zr2 = (zr * zr) >> shift;
+            const zi2 = (zi * zi) >> shift;
+            if (zr2 + zi2 > bailoutBig) break;
+
+            zi = ((zr * zi) >> shiftM1) + ci;
+            zr = zr2 - zi2 + cr;
+        }
+        ref = { x: cr, y: ci, bits: precBits, iters, len, R: R.slice(0, len), I: I.slice(0, len) };
+    }
+
+    function ensureRef() {
+        if (ref && ref.bits === precBits && ref.iters >= currentMaxIter) {
+            const span = Math.max(cw, ch) * getPixelScale();
+            const dx = Math.abs(bigToFloat(cam.x - ref.x, precBits));
+            const dy = Math.abs(bigToFloat(cam.y - ref.y, precBits));
+            if (Math.max(dx, dy) < span * 1.5) return;
+        }
+        computeRef();
+    }
+
+    // =========================================================================
+    // 6. TILE KERNEL — runs inside Web Workers (one per CPU core)
+    //    NOTE: renderTile is serialised with toString(), so it must not use any
+    //    outside variables.
+    // =========================================================================
+    function renderTile(G, t) {
+        const refR = G.refR, refI = G.refI, rLen = G.refLen, maxI = G.maxIter;
+        const scale = G.scale, halfW = G.halfW, halfH = G.halfH;
+        const offR = G.offR, offI = G.offI, absR = G.absR, absI = G.absI, bulb = G.bulbCheck;
+        const s = t.step, centre = (s - 1) * 0.5;
+        const tw = Math.ceil(t.w / s), th = Math.ceil(t.h / s);
+        const out = new Float32Array(tw * th);
+
+        for (let j = 0; j < th; j++) {
+            const dci = offI - (t.y0 + j * s + centre - halfH) * scale;
+            for (let i = 0; i < tw; i++) {
+                const dcr = offR + (t.x0 + i * s + centre - halfW) * scale;
+                let result = -1e30; // "inside the set"
+
+                // Shallow zooms: skip the main cardioid and period-2 bulb (they are all black)
+                if (bulb) {
+                    const cr = absR + dcr, ci = absI + dci;
+                    const xr = cr - 0.25, q = xr * xr + ci * ci;
+                    if (q * (q + xr) <= 0.25 * ci * ci || (cr + 1) * (cr + 1) + ci * ci <= 0.0625) {
+                        out[j * tw + i] = result;
+                        continue;
+                    }
+                }
+
+                let dzr = 0.0, dzi = 0.0, refIdx = 0;
+                for (let n = 0; n < maxI; n++) {
+                    const Zr = refR[refIdx], Zi = refI[refIdx];
+                    // Δz_{n+1} = 2 * Z_n * Δz_n + Δz_n^2 + Δc
+                    const ndzr = 2.0 * (Zr * dzr - Zi * dzi) + (dzr * dzr - dzi * dzi) + dcr;
+                    const ndzi = 2.0 * (Zr * dzi + Zi * dzr) + 2.0 * dzr * dzi + dci;
+                    dzr = ndzr; dzi = ndzi;
+                    refIdx++;
+
+                    const zr = refR[refIdx] + dzr;
+                    const zi = refI[refIdx] + dzi;
+                    const mag2 = zr * zr + zi * zi;
+
+                    if (mag2 > 65536.0) {
+                        result = n + 1.0 - Math.log2(Math.log2(mag2) * 0.5);
+                        break;
+                    }
+                    // Zhuoran rebasing: restart the reference when |z| < |Δz| or the reference runs out
+                    if (mag2 < dzr * dzr + dzi * dzi || refIdx === rLen - 1) {
+                        dzr = zr; dzi = zi; refIdx = 0;
+                    }
+                }
+                out[j * tw + i] = result;
+            }
+        }
+        return out;
+    }
+
+    function workerMain() {
+        let G = null;
+        self.onmessage = (e) => {
+            const m = e.data;
+            if (m.type === 'setup') { G = m; return; }
+            if (!G || m.gen !== G.gen) { self.postMessage({ gen: m.gen, id: m.id, skipped: true }); return; }
+            const vals = renderTile(G, m);
+            self.postMessage({ gen: m.gen, id: m.id, vals }, [vals.buffer]);
+        };
+    }
+
+    const WORKER_SRC = renderTile.toString() + '\n(' + workerMain.toString() + ')();';
+    const pool = [];
+
+    function initPool() {
+        const n = Math.max(2, Math.min(12, (navigator.hardwareConcurrency || 4) - 1));
+        try {
+            const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+            for (let k = 0; k < n; k++) {
+                const wk = { w: new Worker(url), inflight: 0 };
+                wk.w.onmessage = (e) => onTileResult(wk, e.data);
+                wk.w.onerror = fallbackToLocal;
+                pool.push(wk);
+            }
+        } catch (err) {
+            pool.forEach(p => p.w.terminate());
+            pool.length = 0; // no workers available: render on the main thread instead
+        }
+    }
+
+    function fallbackToLocal() {
+        if (!pool.length) return;
+        pool.forEach(p => p.w.terminate());
+        pool.length = 0;
+        forceGen = true;
+        updateHUDStats();
+    }
+
+    // =========================================================================
+    // 7. RENDER GENERATIONS (TILES SORTED BY DISTANCE FROM THE FOCUS POINT)
+    // =========================================================================
+    let gen = 0, genView = null, genStart = -1e9, genSetup = null;
+    let jobs = [], jobHead = 0, jobsDone = 0, lowLeft = 0;
+    let genDirty = false, displayDirty = true, overlayDirty = true;
+    let viewDirty = false, forceGen = false, clearNext = false;
+
+    function snapView() {
+        return { x: cam.x, y: cam.y, bits: precBits, zoomLog2: cam.zoomLog2, maxIter: getMaxIter() };
+    }
+
+    function viewIsCurrent() {
+        return genView && genView.x === cam.x && genView.y === cam.y && genView.bits === precBits &&
+               genView.zoomLog2 === cam.zoomLog2 && genView.maxIter === getMaxIter();
+    }
+
+    function startGen(clearBack) {
+        setPrecision(Math.max(64, Math.ceil(cam.zoomLog2) + 56));
+        currentMaxIter = getMaxIter();
+        ensureRef();
+
+        // Backdrop = what is on screen right now, already stretched to the new view
+        if (!clearBack && genView) {
+            composeGen();
+            drawDisplay();
+            backCtx.drawImage(mainCanvas, 0, 0);
+        } else {
+            backCtx.fillStyle = '#020306';
+            backCtx.fillRect(0, 0, cw, ch);
+        }
+
+        gen++;
+        genView = snapView();
+        genStart = performance.now();
+        for (const L of [hi, lo]) {
+            L.buf.fill(0);
+            L.ctx.clearRect(0, 0, L.w, L.h);
+            L.dirty = null;
+        }
+        genDirty = true;
+        displayDirty = true;
+
+        genSetup = {
+            type: 'setup', gen,
+            refR: ref.R, refI: ref.I, refLen: ref.len, maxIter: currentMaxIter,
+            scale: getPixelScale(), halfW: cw * 0.5, halfH: ch * 0.5,
+            offR: bigToFloat(cam.x - ref.x, precBits), offI: bigToFloat(cam.y - ref.y, precBits),
+            absR: bigToFloat(ref.x, precBits), absI: bigToFloat(ref.y, precBits),
+            bulbCheck: cam.zoomLog2 < 40
+        };
+        for (const p of pool) p.w.postMessage(genSetup);
+
+        // Build the job list: nearest-to-focus first. Quarter-res jobs are 16x cheaper,
+        // so they get a head start, but sharp tiles near the focus beat blurry ones far away.
+        const fx = focus ? focus.x : cw / 2;
+        const fy = focus ? focus.y : ch / 2;
+        const lowBias = clearBack ? -1e9 : 0; // nothing to show yet: fill the screen roughly first
+        const list = [];
+        for (let y0 = 0; y0 < ch; y0 += TILE) {
+            for (let x0 = 0; x0 < cw; x0 += TILE) {
+                const w = Math.min(TILE, cw - x0), h = Math.min(TILE, ch - y0);
+                const d = Math.hypot(x0 + w / 2 - fx, y0 + h / 2 - fy);
+                list.push({ x0, y0, w, h, step: LOW, key: d * 0.35 + lowBias });
+                list.push({ x0, y0, w, h, step: 1, key: d + TILE * 2 });
+            }
+        }
+        list.sort((a, b) => a.key - b.key);
+        jobs = list;
+        jobHead = 0;
+        jobsDone = 0;
+        lowLeft = list.length / 2;
+
+        pump();
+        updateHUDStats();
+        overlayDirty = true;
+    }
+
+    function pump() {
+        for (const p of pool) {
+            while (p.inflight < 2 && jobHead < jobs.length) {
+                const j = jobs[jobHead];
+                p.w.postMessage({ type: 'tile', gen, id: jobHead, x0: j.x0, y0: j.y0, w: j.w, h: j.h, step: j.step });
+                jobHead++;
+                p.inflight++;
+            }
+        }
+    }
+
+    function onTileResult(wk, m) {
+        wk.inflight--;
+        if (m.gen === gen && !m.skipped) applyTile(jobs[m.id], m.vals);
+        pump();
+    }
+
+    function applyTile(job, vals) {
+        const s = job.step;
+        const L = s === 1 ? hi : lo;
+        const tw = Math.ceil(job.w / s), th = Math.ceil(job.h / s);
+        const lx0 = job.x0 / s, ly0 = job.y0 / s;
+        const lut = paletteLUTs[paletteIdx];
+        for (let j = 0; j < th; j++) {
+            const row = (ly0 + j) * L.w + lx0;
+            const src = j * tw;
+            for (let i = 0; i < tw; i++) {
+                const v = vals[src + i];
+                L.vals[row + i] = v;
+                L.buf[row + i] = colorOf(v, lut);
+            }
+        }
+        markDirty(L, lx0, ly0, lx0 + tw, ly0 + th);
+        jobsDone++;
+        if (s !== 1) lowLeft--;
+    }
+
+    // Fallback when Web Workers are unavailable: compute tiles on the main thread
+    function runLocal(budgetMs) {
+        if (pool.length || !genSetup) return;
+        const t0 = performance.now();
+        while (jobHead < jobs.length && performance.now() - t0 < budgetMs) {
+            const j = jobs[jobHead++];
+            applyTile(j, renderTile(genSetup, j));
+        }
+    }
+
+    // Instant palette swap: recolour the stored iteration counts, no recompute
+    function recolor() {
+        const lut = paletteLUTs[paletteIdx];
+        for (const L of [hi, lo]) {
+            const buf = L.buf, vals = L.vals;
+            for (let i = 0; i < buf.length; i++) {
+                if (buf[i] !== 0) buf[i] = colorOf(vals[i], lut);
+            }
+            markDirty(L, 0, 0, L.w, L.h);
+        }
+    }
+
+    function flushLayer(L) {
+        const d = L.dirty;
+        if (!d) return false;
+        L.ctx.putImageData(L.img, 0, 0, d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
+        L.dirty = null;
+        return true;
+    }
+
+    function composeGen() {
+        const a = flushLayer(hi);
+        const b = flushLayer(lo);
+        if (!a && !b && !genDirty) return false;
+        genCtx.drawImage(backCanvas, 0, 0);
+        genCtx.imageSmoothingEnabled = true;
+        genCtx.drawImage(lo.canvas, 0, 0, lo.w * LOW, lo.h * LOW);
+        genCtx.drawImage(hi.canvas, 0, 0);
+        genDirty = false;
+        return true;
+    }
+
+    // Affine map from the generation's screen to the current camera's screen
+    function viewTransform(G) {
+        const k = Math.pow(2, cam.zoomLog2 - G.zoomLog2);
+        if (!(k < 512 && k > 1 / 512)) return null;
+        const Ds = getPixelScale();
+        const dx = bigToFloat(alignBig(G.x, G.bits, precBits) - cam.x, precBits) / Ds;
+        const dy = bigToFloat(alignBig(G.y, G.bits, precBits) - cam.y, precBits) / Ds;
+        if (!isFinite(dx) || !isFinite(dy) || Math.abs(dx) > 8 * cw || Math.abs(dy) > 8 * ch) return null;
+        const hw = cw / 2, hh = ch / 2;
+        return { k, e: hw + dx - hw * k, f: hh - dy - hh * k };
+    }
+
+    function drawDisplay() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#020306';
+        ctx.fillRect(0, 0, cw, ch);
+        if (!genView) return;
+        const T = viewTransform(genView);
+        if (!T) return;
+        ctx.imageSmoothingEnabled = !(T.k === 1 && T.e === 0 && T.f === 0);
+        ctx.setTransform(T.k, 0, 0, T.k, T.e, T.f);
+        ctx.drawImage(genCanvas, 0, 0);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    function resize() {
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        mainCanvas.width = cw;
+        mainCanvas.height = ch;
+        ovCanvas.width = cw;
+        ovCanvas.height = ch;
+        genCanvas = makeCanvas(cw, ch);
+        genCtx = genCanvas.getContext('2d');
+        backCanvas = makeCanvas(cw, ch);
+        backCtx = backCanvas.getContext('2d');
+        hi = makeLayer(cw, ch);
+        lo = makeLayer(Math.ceil(cw / LOW), Math.ceil(ch / LOW));
+        gen++; // discard any tiles still in flight for the old size
+        forceGen = true;
+        clearNext = true;
+        displayDirty = true;
+        overlayDirty = true;
+    }
+    window.addEventListener('resize', resize);
+
+    function formatZoom(log2) {
+        const log10 = log2 * 0.30102999566;
+        if (log10 < 3) return `${Math.pow(10, log10).toFixed(1)}×`;
+        if (log10 < 6) return `${(Math.pow(10, log10) / 1000).toFixed(1)}K×`;
+        const exp = Math.floor(log10);
+        const mant = Math.pow(10, log10 - exp).toFixed(2);
+        return `${mant}×10^${exp}×`;
+    }
+
+    function updateHUDStats() {
+        document.getElementById('stat-zoom').innerText = formatZoom(cam.zoomLog2);
+        document.getElementById('stat-bits').innerText = `${precBits}-bit`;
+        document.getElementById('stat-iter').innerText = currentMaxIter;
+        document.getElementById('stat-cores').innerText = pool.length ? pool.length : '1 (no workers)';
+    }
+
+    // =========================================================================
+    // 9. EQUATION & ORBIT PROBE OVERLAY
+    // =========================================================================
+    function renderOrbitOverlay() {
+        ovCtx.clearRect(0, 0, cw, ch);
+        if (!probeEnabled) return;
+
+        const digits = Math.min(48, Math.max(4, Math.floor(cam.zoomLog2 * 0.301) + 5));
+
+        if (!hoverPos) {
+            const cxStr = bigToDecimalStr(cam.x, precBits, digits);
+            const cyStr = bigToDecimalStr(cam.y, precBits, digits);
+            document.getElementById('orbit-readout').innerHTML =
+                `<div class="row-c">Center c (${digits} digits):</div>` +
+                `<div class="step-trapped">Re: ${cxStr}</div>` +
+                `<div class="step-trapped">Im: ${cyStr}i</div>`;
+            return;
+        }
+
+        const scale = getPixelScale();
+        const dx = hoverPos.x - cw / 2;
+        const dy = hoverPos.y - ch / 2;
+        const ptBigX = cam.x + floatToBig(dx * scale, precBits);
+        const ptBigY = cam.y - floatToBig(dy * scale, precBits);
+
+        // At shallow zooms, draw the live visual orbit web!
+        if (cam.zoomLog2 < 18) {
+            const cr = bigToFloat(ptBigX, precBits);
+            const ci = bigToFloat(ptBigY, precBits);
+
+            if (cam.zoomLog2 < 2.2) {
+                const ox = cw / 2 + (0 - bigToFloat(cam.x, precBits)) / scale;
+                const oy = ch / 2 - (0 - bigToFloat(cam.y, precBits)) / scale;
+                ovCtx.save();
+                ovCtx.beginPath();
+                ovCtx.arc(ox, oy, 2.0 / scale, 0, Math.PI * 2);
+                ovCtx.setLineDash([6, 6]);
+                ovCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+                ovCtx.lineWidth = 1.5;
+                ovCtx.stroke();
+                ovCtx.restore();
+            }
+
+            const pts = [{ r: 0, i: 0 }];
+            let zr = 0, zi = 0, escapedAt = -1;
+            for (let k = 1; k <= 80; k++) {
+                const nr = zr * zr - zi * zi + cr;
+                const ni = 2 * zr * zi + ci;
+                zr = nr; zi = ni;
+                pts.push({ r: zr, i: zi });
+                if (zr * zr + zi * zi > 16) { escapedAt = k; break; }
+            }
+
+            const isTrapped = (escapedAt === -1);
+            const lineCol = isTrapped ? '#00e5ff' : '#ff4081';
+            const camRf = bigToFloat(cam.x, precBits);
+            const camIf = bigToFloat(cam.y, precBits);
+
+            ovCtx.save();
+            ovCtx.beginPath();
+            pts.forEach((p, idx) => {
+                const sx = cw / 2 + (p.r - camRf) / scale;
+                const sy = ch / 2 - (p.i - camIf) / scale;
+                idx === 0 ? ovCtx.moveTo(sx, sy) : ovCtx.lineTo(sx, sy);
+            });
+            ovCtx.strokeStyle = lineCol;
+            ovCtx.lineWidth = 1.8;
+            ovCtx.shadowBlur = 10;
+            ovCtx.shadowColor = lineCol;
+            ovCtx.stroke();
+            ovCtx.restore();
+
+            const statusEl = document.getElementById('orbit-status');
+            statusEl.className = 'status-badge ' + (isTrapped ? 'status-trapped' : 'status-escaped');
+            statusEl.innerText = isTrapped ? 'Trapped Forever' : `Escaped → ∞ (Step ${escapedAt})`;
+
+            const fmtC = (r, i) => `${r >= 0 ? ' ' : ''}${r.toFixed(3)} ${i >= 0 ? '+' : '−'} ${Math.abs(i).toFixed(3)}i`;
+            let html = `<div class="row-c">c = ${fmtC(cr, ci)}</div>`;
+            for (let k = 1; k <= Math.min(pts.length - 1, 5); k++) {
+                const mag = Math.hypot(pts[k].r, pts[k].i);
+                const cls = mag > 2 ? 'step-boom' : (isTrapped ? 'step-trapped' : 'step-escaped');
+                html += `<div class="${cls}">z<sub>${k}</sub> = ${fmtC(pts[k].r, pts[k].i)} (|z|=${mag.toFixed(2)})${mag > 2 ? ' 🚀' : ''}</div>`;
+            }
+            document.getElementById('orbit-readout').innerHTML = html;
+        } else {
+            // Deep zoom readout: show exact high-precision coordinates!
+            const statusEl = document.getElementById('orbit-status');
+            statusEl.className = 'status-badge status-trapped';
+            statusEl.innerText = `Deep ${precBits}-bit`;
+
+            document.getElementById('orbit-readout').innerHTML =
+                `<div class="row-c">Cursor c (${digits} decimal digits):</div>` +
+                `<div class="step-trapped">Re: ${bigToDecimalStr(ptBigX, precBits, digits)}</div>` +
+                `<div class="step-trapped">Im: ${bigToDecimalStr(ptBigY, precBits, digits)}i</div>`;
+        }
+    }
+
+    // =========================================================================
+    // 8. INTERACTION (PAN, ZOOM TO CURSOR, PINCH, DOUBLE-CLICK, AUTO-DIVE)
+    //    Input only moves the camera. The render loop decides when to start a
+    //    new render, so a burst of scroll events costs one render, not dozens.
+    // =========================================================================
+    let isDragging = false;
+    let dragMoved = false;
+    let dragStart = { x: 0, y: 0, camX: 0n, camY: 0n, bits: 64 };
+    const pointers = new Map();
+    let pinchDist = 0;
+
+    function viewChanged() {
+        viewDirty = true;
+        displayDirty = true;
+        overlayDirty = true;
+    }
+
+    function pinchInfo() {
+        const [a, b] = [...pointers.values()];
+        return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
+
+    mainCanvas.addEventListener('pointerdown', (e) => {
+        mainCanvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 2) {
+            isDragging = false;
+            pinchDist = pinchInfo().d;
+            return;
+        }
+        isDragging = true;
+        dragMoved = false;
+        dragStart = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y, bits: precBits };
+    });
+
+    mainCanvas.addEventListener('pointermove', (e) => {
+        hoverPos = { x: e.clientX, y: e.clientY };
+        if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 2) {
+            const p = pinchInfo();
+            if (pinchDist > 0 && p.d > 0) zoomAt(p.x, p.y, Math.log2(p.d / pinchDist));
+            pinchDist = p.d;
+            return;
+        }
+
+        if (isDragging) {
+            const ddx = e.clientX - dragStart.x;
+            const ddy = e.clientY - dragStart.y;
+            if (!dragMoved && Math.hypot(ddx, ddy) < 3) { overlayDirty = true; return; } // ignore click jitter
+            dragMoved = true;
+            const scale = getPixelScale();
+            cam.x = alignBig(dragStart.camX, dragStart.bits, precBits) - floatToBig(ddx * scale, precBits);
+            cam.y = alignBig(dragStart.camY, dragStart.bits, precBits) + floatToBig(ddy * scale, precBits);
+            focus = { x: e.clientX, y: e.clientY };
+            viewChanged();
+        } else {
+            overlayDirty = true;
+        }
+    });
+
+    function endPointer(e) {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) pinchDist = 0;
+        isDragging = false;
+    }
+    mainCanvas.addEventListener('pointerup', endPointer);
+    mainCanvas.addEventListener('pointercancel', endPointer);
+    mainCanvas.addEventListener('pointerleave', () => { hoverPos = null; overlayDirty = true; });
+
+    mainCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        // Proportional to the scroll amount: smooth on trackpads, ~0.4 per mouse-wheel notch
+        let dy = e.deltaY;
+        if (e.deltaMode === 1) dy *= 33;
+        else if (e.deltaMode === 2) dy *= ch;
+        const deltaLog2 = Math.max(-1, Math.min(1, -dy * 0.004));
+        zoomAt(e.clientX, e.clientY, deltaLog2);
+    }, { passive: false });
+
+    mainCanvas.addEventListener('dblclick', (e) => {
+        zoomAt(e.clientX, e.clientY, 2.0); // 4x zoom in
+    });
+
+    function zoomAt(sx, sy, deltaLog2) {
+        const oldScale = getPixelScale();
+        const dx = sx - cw / 2;
+        const dy = sy - ch / 2;
+
+        cam.zoomLog2 = Math.max(-1.0, Math.min(880, cam.zoomLog2 + deltaLog2));
+        const newScale = getPixelScale();
+
+        // Keep the complex point under the cursor locked in place
+        cam.x += floatToBig(dx * (oldScale - newScale), precBits);
+        cam.y -= floatToBig(dy * (oldScale - newScale), precBits);
+
+        focus = { x: sx, y: sy };
+        viewChanged();
+    }
+
+    // --- CONTROLS ---
+    function toggleAutoDive() {
+        autoDive = !autoDive;
+        const btn = document.getElementById('btn-dive');
+        btn.classList.toggle('pink-active', autoDive);
+        btn.innerText = autoDive ? '⏸ Stop Dive' : '🚀 Auto-Dive';
+        // On stop, the last pending view change renders at full resolution automatically
+    }
+
+    function toggleProbe() {
+        probeEnabled = !probeEnabled;
+        document.getElementById('btn-probe').classList.toggle('active', probeEnabled);
+        document.getElementById('hud-math').style.display = probeEnabled ? 'flex' : 'none';
+        overlayDirty = true;
+    }
+
+    function nextPalette() {
+        paletteIdx = (paletteIdx + 1) % PALETTE_DEFS.length;
+        document.getElementById('btn-palette').innerText = `🎨 ${PALETTE_DEFS[paletteIdx].name}`;
+        recolor();
+    }
+
+    function onBoostChange(val) {
+        detailBoost = parseFloat(val);
+        document.getElementById('lbl-boost').innerText = `${detailBoost.toFixed(1)}×`;
+        viewChanged();
+    }
+
+    function jumpTo(lm) {
+        const neededBits = Math.max(64, Math.ceil(lm.zoomLog2) + 56);
+        precBits = Math.ceil(neededBits / 32) * 32;
+        cam.x = decimalStrToBig(lm.x, precBits);
+        cam.y = decimalStrToBig(lm.y, precBits);
+        cam.zoomLog2 = lm.zoomLog2;
+        ref = null;
+        focus = null;
+        forceGen = true;
+        clearNext = true; // different place: don't stretch the old picture
+        viewChanged();
+    }
+
+    function resetView() {
+        if (autoDive) toggleAutoDive();
+        jumpTo(HOME);
+    }
+
+    function savePNG() {
+        const link = document.createElement('a');
+        link.download = `mandelbrot-1e${Math.floor(cam.zoomLog2 * 0.301)}x.png`;
+        link.href = mainCanvas.toDataURL('image/png');
+        link.click();
+    }
+
+    // --- MAIN LOOP ---
+    const DIVE_SPEED = 2.0; // zoom doublings per second (~4× per second)
+    let lastFrame = performance.now();
+
+    function loop(now) {
+        const dt = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
+        lastFrame = now;
+
+        if (autoDive) {
+            cam.zoomLog2 = Math.min(880, cam.zoomLog2 + DIVE_SPEED * dt);
+            focus = null;
+            viewChanged();
+        }
+
+        if (forceGen) {
+            forceGen = false;
+            viewDirty = false;
+            startGen(clearNext);
+            clearNext = false;
+        } else if (viewDirty) {
+            if (viewIsCurrent()) {
+                viewDirty = false;
+            } else {
+                // Let the current render get a rough picture up before replacing it
+                const age = now - genStart;
+                if (age > 40 && (lowLeft === 0 || age > (autoDive ? 400 : 120))) {
+                    viewDirty = false;
+                    startGen(false);
+                }
+            }
+        }
+
+        runLocal(12);
+        if (composeGen()) displayDirty = true;
+        if (displayDirty) {
+            displayDirty = false;
+            drawDisplay();
+            document.getElementById('stat-zoom').innerText = formatZoom(cam.zoomLog2);
+        }
+        if (overlayDirty) {
+            overlayDirty = false;
+            renderOrbitOverlay();
+        }
+
+        const pct = jobs.length ? (jobsDone / jobs.length) * 100 : 0;
+        document.getElementById('progress-fill').style.width = `${pct.toFixed(0)}%`;
+
+        requestAnimationFrame(loop);
+    }
+
+    // --- BOOT ---
+    initPool();
+    resize();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

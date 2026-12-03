@@ -261,6 +261,8 @@
         <a class="btn" href="index.html" title="Back to Home" style="text-decoration:none;">🏠 Home</a>
         <button class="btn" id="btn-dive" onclick="toggleAutoDive()" title="Continuously zoom into the center">🚀 Auto-Dive</button>
         <button class="btn active" id="btn-probe" onclick="toggleProbe()" title="Inspect z = z² + c">🔍 Orbit Probe</button>
+        <button class="btn active" id="btn-orbitline" onclick="toggleOrbitLine()" title="Show or hide the orbit path line drawn while hovering">〰 Orbit Line</button>
+        <button class="btn" id="btn-grid" onclick="toggleGrid()" title="Overlay a coordinate number grid">▦ Grid</button>
         <button class="btn" id="btn-palette" onclick="nextPalette()">🎨 Abyss</button>
         <button class="btn" onclick="resetView()">⌖ Reset</button>
         <button class="btn" onclick="savePNG()">📸 Save</button>
@@ -405,6 +407,8 @@
     let paletteIdx = 0;
     let detailBoost = 1.0;
     let probeEnabled = true;
+    let showOrbitLine = true;
+    let gridEnabled = false;
     let autoDive = false;
     let hoverPos = null;
     let focus = null; // screen point that gets rendered first (cursor / zoom point); null = centre
@@ -840,10 +844,141 @@
     // =========================================================================
     // 9. EQUATION & ORBIT PROBE OVERLAY
     // =========================================================================
-    function renderOrbitOverlay() {
+    function renderOverlay() {
         ovCtx.clearRect(0, 0, cw, ch);
-        if (!probeEnabled) return;
+        if (gridEnabled) drawGrid();
+        if (probeEnabled) renderOrbitOverlay();
+    }
 
+    // Floor division for BigInt (BigInt "/" truncates towards zero)
+    function floorDiv(a, b) {
+        const q = a / b;
+        return (a % b !== 0n && ((a < 0n) !== (b < 0n))) ? q - 1n : q;
+    }
+
+    // Long deep-zoom labels share most of their digits: show the shared part once
+    function compressLabels(labels) {
+        if (labels.length < 2 || Math.max(...labels.map(s => s.length)) <= 9) return { prefix: '', parts: labels };
+        let cut = labels[0].length;
+        for (const s of labels) {
+            let k = 0;
+            while (k < cut && k < s.length && s[k] === labels[0][k]) k++;
+            cut = k;
+        }
+        const minLen = Math.min(...labels.map(s => s.length));
+        const start = Math.min(cut, minLen - 4);
+        if (start < 4) return { prefix: '', parts: labels };
+        return { prefix: labels[0].slice(0, start), parts: labels.map(s => '…' + s.slice(start)) };
+    }
+
+    function gridPill(text, x, y, align, color) {
+        const w = ovCtx.measureText(text).width + 8;
+        const left = align === 'center' ? x - w / 2 : x;
+        ovCtx.fillStyle = 'rgba(3, 4, 8, 0.72)';
+        ovCtx.fillRect(left, y - 8, w, 16);
+        ovCtx.fillStyle = color;
+        ovCtx.fillText(text, left + 4, y + 0.5);
+    }
+
+    // Coordinate grid with "nice" steps (1, 2, 5 × 10^k), exact at any zoom depth
+    function drawGrid() {
+        const P = precBits, PB = BigInt(P);
+        const scale = getPixelScale();
+        const target = scale * 110; // aim for roughly 110px between lines
+        let exp = Math.floor(Math.log10(target));
+        const base = target / Math.pow(10, exp);
+        let m = base <= 1 ? 1 : base <= 2 ? 2 : base <= 5 ? 5 : 10;
+        if (m === 10) { m = 1; exp++; }
+        const N = exp >= 0 ? BigInt(m) * 10n ** BigInt(exp) : BigInt(m);
+        const D = exp >= 0 ? 1n : 10n ** BigInt(-exp);
+        const NP = N << PB;
+        const valAt = (i) => floorDiv((i * N) << PB, D);
+        const label = (i) => {
+            const t = i * BigInt(m);
+            const neg = t < 0n;
+            let s = (neg ? -t : t).toString();
+            if (exp >= 0) {
+                if (t !== 0n) s += '0'.repeat(exp);
+            } else {
+                const d = -exp;
+                s = s.padStart(d + 1, '0');
+                s = s.slice(0, -d) + '.' + s.slice(-d);
+            }
+            return (neg ? '-' : '') + s;
+        };
+
+        const xs = [], ys = [];
+        const halfW = floatToBig(cw / 2 * scale, P), halfH = floatToBig(ch / 2 * scale, P);
+        let i = floorDiv((cam.x - halfW) * D, NP);
+        for (let k = 0; k < 400; k++, i++) {
+            const sx = cw / 2 + bigToFloat(valAt(i) - cam.x, P) / scale;
+            if (sx > cw + 1) break;
+            if (sx >= -1) xs.push({ i, p: Math.round(sx) + 0.5 });
+        }
+        i = floorDiv((cam.y - halfH) * D, NP);
+        for (let k = 0; k < 400; k++, i++) {
+            const sy = ch / 2 - bigToFloat(valAt(i) - cam.y, P) / scale;
+            if (sy < -1) break;
+            if (sy <= ch + 1) ys.push({ i, p: Math.round(sy) + 0.5 });
+        }
+
+        ovCtx.save();
+        // Minor lines (5 per step), then major lines, then the axes in yellow
+        ovCtx.lineWidth = 1;
+        ovCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+        ovCtx.beginPath();
+        const stepPx = xs.length > 1 ? xs[1].p - xs[0].p : (ys.length > 1 ? ys[0].p - ys[1].p : 0);
+        if (stepPx > 40) {
+            for (const g of xs) for (let s = 1; s < 5; s++) { const x = Math.round(g.p - 0.5 + s * stepPx / 5) + 0.5; ovCtx.moveTo(x, 0); ovCtx.lineTo(x, ch); }
+            if (xs.length) for (let s = 1; s < 5; s++) { const x = Math.round(xs[0].p - 0.5 - s * stepPx / 5) + 0.5; ovCtx.moveTo(x, 0); ovCtx.lineTo(x, ch); }
+            for (const g of ys) for (let s = 1; s < 5; s++) { const y = Math.round(g.p - 0.5 - s * stepPx / 5) + 0.5; ovCtx.moveTo(0, y); ovCtx.lineTo(cw, y); }
+            if (ys.length) for (let s = 1; s < 5; s++) { const y = Math.round(ys[0].p - 0.5 + s * stepPx / 5) + 0.5; ovCtx.moveTo(0, y); ovCtx.lineTo(cw, y); }
+        }
+        ovCtx.stroke();
+
+        ovCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ovCtx.beginPath();
+        for (const g of xs) if (g.i !== 0n) { ovCtx.moveTo(g.p, 0); ovCtx.lineTo(g.p, ch); }
+        for (const g of ys) if (g.i !== 0n) { ovCtx.moveTo(0, g.p); ovCtx.lineTo(cw, g.p); }
+        ovCtx.stroke();
+
+        ovCtx.strokeStyle = 'rgba(255, 235, 59, 0.65)';
+        ovCtx.lineWidth = 1.5;
+        ovCtx.beginPath();
+        for (const g of xs) if (g.i === 0n) { ovCtx.moveTo(g.p, 0); ovCtx.lineTo(g.p, ch); }
+        for (const g of ys) if (g.i === 0n) { ovCtx.moveTo(0, g.p); ovCtx.lineTo(cw, g.p); }
+        ovCtx.stroke();
+
+        // Labels: real part along the top (below the HUD), imaginary part down the left edge
+        const hudBottom = Math.max(
+            document.querySelector('.hud-top-left').getBoundingClientRect().bottom,
+            document.querySelector('.hud-top-right').getBoundingClientRect().bottom
+        );
+        const labelY = hudBottom + 14;
+        ovCtx.font = 'bold 11px "Courier New", monospace';
+        ovCtx.textBaseline = 'middle';
+
+        const xl = compressLabels(xs.map(g => label(g.i)));
+        const yl = compressLabels(ys.map(g => label(g.i)));
+        xs.forEach((g, k) => gridPill(xl.parts[k], g.p, labelY, 'center', g.i === 0n ? '#ffeb3b' : '#e2e8f0'));
+        // Shared leading digits for deep zooms
+        let capY = labelY + 22;
+        const maxChars = Math.max(20, Math.floor((cw - 40) / 7));
+        for (const [name, pre] of [['Re', xl.prefix], ['Im', yl.prefix]]) {
+            if (!pre) continue;
+            const full = `${name}: ${pre}…`;
+            for (let s = 0; s < full.length; s += maxChars) {
+                gridPill(full.slice(s, s + maxChars), 6, capY, 'left', '#00e5ff');
+                capY += 17;
+            }
+        }
+        ys.forEach((g, k) => {
+            if (g.p > capY - 6) gridPill(yl.parts[k] + 'i', 6, g.p, 'left', g.i === 0n ? '#ffeb3b' : '#e2e8f0');
+        });
+        ovCtx.restore();
+    }
+
+    function renderOrbitOverlay() {
         const digits = Math.min(48, Math.max(4, Math.floor(cam.zoomLog2 * 0.301) + 5));
 
         if (!hoverPos) {
@@ -867,7 +1002,7 @@
             const cr = bigToFloat(ptBigX, precBits);
             const ci = bigToFloat(ptBigY, precBits);
 
-            if (cam.zoomLog2 < 2.2) {
+            if (showOrbitLine && cam.zoomLog2 < 2.2) {
                 const ox = cw / 2 + (0 - bigToFloat(cam.x, precBits)) / scale;
                 const oy = ch / 2 - (0 - bigToFloat(cam.y, precBits)) / scale;
                 ovCtx.save();
@@ -895,19 +1030,21 @@
             const camRf = bigToFloat(cam.x, precBits);
             const camIf = bigToFloat(cam.y, precBits);
 
-            ovCtx.save();
-            ovCtx.beginPath();
-            pts.forEach((p, idx) => {
-                const sx = cw / 2 + (p.r - camRf) / scale;
-                const sy = ch / 2 - (p.i - camIf) / scale;
-                idx === 0 ? ovCtx.moveTo(sx, sy) : ovCtx.lineTo(sx, sy);
-            });
-            ovCtx.strokeStyle = lineCol;
-            ovCtx.lineWidth = 1.8;
-            ovCtx.shadowBlur = 10;
-            ovCtx.shadowColor = lineCol;
-            ovCtx.stroke();
-            ovCtx.restore();
+            if (showOrbitLine) {
+                ovCtx.save();
+                ovCtx.beginPath();
+                pts.forEach((p, idx) => {
+                    const sx = cw / 2 + (p.r - camRf) / scale;
+                    const sy = ch / 2 - (p.i - camIf) / scale;
+                    idx === 0 ? ovCtx.moveTo(sx, sy) : ovCtx.lineTo(sx, sy);
+                });
+                ovCtx.strokeStyle = lineCol;
+                ovCtx.lineWidth = 1.8;
+                ovCtx.shadowBlur = 10;
+                ovCtx.shadowColor = lineCol;
+                ovCtx.stroke();
+                ovCtx.restore();
+            }
 
             const statusEl = document.getElementById('orbit-status');
             statusEl.className = 'status-badge ' + (isTrapped ? 'status-trapped' : 'status-escaped');
@@ -1050,6 +1187,18 @@
         overlayDirty = true;
     }
 
+    function toggleOrbitLine() {
+        showOrbitLine = !showOrbitLine;
+        document.getElementById('btn-orbitline').classList.toggle('active', showOrbitLine);
+        overlayDirty = true;
+    }
+
+    function toggleGrid() {
+        gridEnabled = !gridEnabled;
+        document.getElementById('btn-grid').classList.toggle('active', gridEnabled);
+        overlayDirty = true;
+    }
+
     function nextPalette() {
         paletteIdx = (paletteIdx + 1) % PALETTE_DEFS.length;
         document.getElementById('btn-palette').innerText = `🎨 ${PALETTE_DEFS[paletteIdx].name}`;
@@ -1128,7 +1277,7 @@
         }
         if (overlayDirty) {
             overlayDirty = false;
-            renderOrbitOverlay();
+            renderOverlay();
         }
 
         const pct = jobs.length ? (jobsDone / jobs.length) * 100 : 0;

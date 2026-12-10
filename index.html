@@ -136,6 +136,7 @@
         .subj-btn[data-subject="creative"].active { background: #ff6b6b; }
         .subj-btn[data-subject="mathlab"].active  { background: #7c4dff; }
         .subj-btn[data-subject="world"].active    { background: #1e88e5; }
+        .subj-btn[data-subject="pro"].active      { background: #212529; }
 
         .search-box {
             font-family: var(--font);
@@ -196,6 +197,7 @@
         .recent-card.subject-creative { border-left-color: #ff6b6b; }
         .recent-card.subject-mathlab  { border-left-color: #7c4dff; }
         .recent-card.subject-world    { border-left-color: #1e88e5; }
+        .recent-card.subject-pro      { border-left-color: #10b981; }
 
         /* ── SUBJECT SECTIONS ── */
         .subject-section { margin-bottom: 44px; }
@@ -349,6 +351,7 @@
         .subject-creative .play-btn { background: linear-gradient(90deg, #ff6b6b, #f06595); }
         .subject-mathlab  .play-btn { background: linear-gradient(90deg, #7c4dff, #00e5ff); }
         .subject-world    .play-btn { background: linear-gradient(90deg, #1e88e5, #43a047); }
+        .subject-pro      .play-btn { background: linear-gradient(90deg, #212529, #10b981); }
 
         .subject-math     .card-header { border-top: 5px solid #ffa94d; }
         .subject-shapes   .card-header { border-top: 5px solid #74c0fc; }
@@ -358,6 +361,7 @@
         .subject-creative .card-header { border-top: 5px solid #ff6b6b; }
         .subject-mathlab  .card-header { border-top: 5px solid #7c4dff; }
         .subject-world    .card-header { border-top: 5px solid #1e88e5; }
+        .subject-pro      .card-header { border-top: 5px solid #212529; }
 
         /* ── EMPTY STATE ── */
         .empty-state {
@@ -408,6 +412,7 @@
         <button class="subj-btn" data-subject="creative">🎨 Creative</button>
         <button class="subj-btn" data-subject="mathlab">🔬 Math Lab</button>
         <button class="subj-btn" data-subject="world">🌍 World</button>
+        <button class="subj-btn" data-subject="pro">🛠️ Pro</button>
     </div>
     <div class="ctrl-row">
         <input type="search" class="search-box" id="search" placeholder="🔍 Search games…" autocomplete="off">
@@ -1396,6 +1401,40 @@
         </div>
     </section>
 
+    <!-- ══════════════════════════════════════════ -->
+    <!-- PRO TOOLS (for grown-ups / operators)      -->
+    <!-- ══════════════════════════════════════════ -->
+    <section class="subject-section subject-pro" data-subject="pro">
+        <h2 class="section-title"><span class="section-icon">🛠️</span><span class="section-name">Pro Tools</span><span class="sec-count">2</span><span class="chev">▾</span></h2>
+        <div class="card-grid">
+
+            <div class="tool-card subject-pro" data-ages="all">
+                <div class="card-header">
+                    <span class="card-emoji">🎭</span>
+                    <div class="card-titles">
+                        <div class="card-name">StageCue Pro</div>
+                        <span class="age-badge age-all">Grown-ups</span>
+                    </div>
+                </div>
+                <div class="card-desc">Run the sound and screens for a school show: a GO cue list with trimming, fades and a speech enhancer, MPC-style sound pads with pictures, and a projector window with slides, videos and visual effects.</div>
+                <div class="card-footer"><a class="play-btn" href="stagecue_pro.html">▶ Open</a></div>
+            </div>
+
+            <div class="tool-card subject-pro" data-ages="all">
+                <div class="card-header">
+                    <span class="card-emoji">✏️</span>
+                    <div class="card-titles">
+                        <div class="card-name">Quick Scribble</div>
+                        <span class="age-badge age-all">All Ages</span>
+                    </div>
+                </div>
+                <div class="card-desc">A full-screen scribble pad made for phones and tablets: pen, brush, text and eraser, with colours, undo and saving your drawing as a picture.</div>
+                <div class="card-footer"><a class="play-btn" href="mobile_scribble.html">▶ Open</a></div>
+            </div>
+
+        </div>
+    </section>
+
     <div class="empty-state" id="empty-state">
         😅 No games match your filters. Try a different age, subject or search!
     </div>
@@ -1403,7 +1442,7 @@
 </main>
 
 <footer>
-    Learning Adventures &mdash; Homeschool Tools &mdash; 59 games &mdash; Last updated September 2026
+    Learning Adventures &mdash; Homeschool Tools &mdash; 73 games &mdash; Last updated September 2026
 </footer>
 
 <script>

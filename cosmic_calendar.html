@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cosmic Calendar & Countdowns</title>
+    <style>
+        :root {
+            --paper: #f7f4ee;
+            --card: #ffffff;
+            --ink: #263040;
+            --muted: #7b8494;
+            --line: #e7e1d6;
+            --line-soft: #f0ebe2;
+            --teal: #2a9d8f;
+            --teal-dark: #217f74;
+            --coral: #e76f51;
+            --saffron: #e9b949;
+            --plum: #8e7dbe;
+            --apricot: #f4a261;
+            --radius: 16px;
+            --shadow: 0 1px 2px rgba(38, 48, 64, 0.05), 0 8px 24px rgba(38, 48, 64, 0.07);
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--paper);
+        }
+
+        /* category colours used everywhere */
+        .cat-custom   { --c: var(--coral);   --c-soft: #fbe6df; --c-text: #b4472d; }
+        .cat-space    { --c: var(--saffron); --c-soft: #fbf1d6; --c-text: #96711a; }
+        .cat-religion { --c: var(--plum);    --c-soft: #ece8f6; --c-text: #5f4f98; }
+        .cat-history  { --c: var(--apricot); --c-soft: #fdeadb; --c-text: #b0621f; }
+
+        /* --- TOP BAR --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.2px;
+        }
+        .brand .planet {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fbe6df, #ece8f6);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+        }
+
+        .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+        .btn:hover { border-color: #cfc7b8; box-shadow: 0 2px 8px rgba(38, 48, 64, 0.08); }
+        .btn:active { transform: translateY(1px); }
+        .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+        .btn.primary:hover { background: var(--teal-dark); }
+        .btn.accent  { background: #fdf3dc; border-color: #f1dfae; }
+        .btn.danger  { background: #fff; color: #b4472d; border-color: #f1cfc4; }
+        .btn.danger:hover { background: #fbe6df; }
+        .btn.round   { width: 36px; height: 36px; padding: 0; justify-content: center; }
+
+        /* --- MAIN CONTAINER --- */
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px 24px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            flex: 1;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .section-title { font-size: 20px; font-weight: 800; letter-spacing: -0.2px; }
+        .section-hint { font-size: 13px; color: var(--muted); }
+
+        .sticker {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        /* --- TIMELINE --- */
+        .journey { padding: 16px 22px 8px; margin-bottom: 16px; }
+        .journey-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--muted);
+        }
+        .journey-head small { font-weight: 500; font-size: 12px; text-transform: none; letter-spacing: 0; }
+        .journey-inner { position: relative; margin: 0 22px 0 22px; }
+        .journey-sky { position: relative; }
+
+        .jm {
+            position: absolute;
+            bottom: 0;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+        .jm:hover { z-index: 30 !important; }
+        .jm-bubble {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid var(--c);
+            box-shadow: 0 3px 10px rgba(38, 48, 64, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            position: relative;
+            transition: transform 0.15s;
+        }
+        .jm:hover .jm-bubble { transform: scale(1.1); }
+        .jm-days {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--c);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .jm-stalk { width: 2px; background: var(--c); opacity: 0.55; }
+        .jm-name {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 6px);
+            background: var(--ink);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 9px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+        .jm:hover .jm-name { display: block; }
+
+        .track {
+            position: relative;
+            height: 6px;
+            background: var(--line);
+            border-radius: 999px;
+        }
+        .track-notch {
+            position: absolute;
+            top: -3px;
+            width: 1px;
+            height: 12px;
+            background: #c9c1b3;
+            transform: translateX(-50%);
+        }
+        .track-notch.minor { height: 6px; top: 0; background: #d8d1c4; }
+        .track-today {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--teal);
+            border: 3px solid #fff;
+            box-shadow: 0 0 0 1px var(--teal);
+            transform: translate(-50%, -50%);
+            z-index: 2;
+        }
+        .track-ticks { position: relative; height: 28px; }
+        .track-tick {
+            position: absolute;
+            top: 8px;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .track-tick.home { color: var(--teal-dark); font-weight: 700; }
+
+        /* --- COUNTDOWN CARDS --- */
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 16px;
+        }
+
+        .cd-card {
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-top: 4px solid var(--c);
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .cd-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(38, 48, 64, 0.05), 0 14px 32px rgba(38, 48, 64, 0.1); }
+        .cd-card.flash { animation: flash 0.9s ease 2; }
+        @keyframes flash { 50% { box-shadow: 0 0 0 4px var(--c-soft), var(--shadow); } }
+
+        .cd-head {
+            padding: 14px 14px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .cd-emoji {
+            font-size: 26px;
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: var(--c-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .cd-titles { min-width: 0; flex: 1; }
+        .cd-title { font-size: 16px; font-weight: 700; line-height: 1.2; }
+        .cd-date { font-size: 12px; color: var(--muted); margin-top: 3px; }
+        .cd-unpin {
+            background: none;
+            color: #b3aa9a;
+            border: none;
+            border-radius: 8px;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 13px;
+            flex-shrink: 0;
+            align-self: flex-start;
+        }
+        .cd-unpin:hover { background: #fbe6df; color: #b4472d; }
+
+        .cd-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+        .cd-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .cd-num {
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--c-text);
+            letter-spacing: -1px;
+            font-variant-numeric: tabular-nums;
+        }
+        .cd-unit-lbl { font-size: 15px; font-weight: 600; color: var(--muted); }
+        .cd-note { font-size: 13px; color: var(--muted); }
+
+        .daychart {
+            display: grid;
+            gap: 5px;
+            align-items: center;
+            justify-items: center;
+        }
+        .daychart.by-day  { grid-template-columns: repeat(7, 1fr); }
+        .daychart.by-week { grid-template-columns: repeat(13, 1fr); gap: 4px; }
+        .dot {
+            width: 100%;
+            max-width: 18px;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: var(--c);
+            opacity: 0.85;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .by-week .dot { border-radius: 3px; max-width: 13px; }
+        .dot.tonight { opacity: 1; box-shadow: 0 0 0 3px var(--c-soft); }
+        .dot.goal {
+            background: none;
+            opacity: 1;
+            font-size: 16px;
+            max-width: none;
+        }
+        .by-week .dot.goal { font-size: 13px; }
+        .chart-key { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+        .chart-key .dot { width: 9px; max-width: 9px; display: inline-block; }
+
+        .cd-clock {
+            font-size: 12px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            border-top: 1px solid var(--line-soft);
+            padding-top: 9px;
+            color: var(--muted);
+        }
+
+        .cd-card.is-today .cd-body { background: linear-gradient(180deg, #fff, var(--c-soft)); }
+        .today-badge {
+            text-align: center;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--c-text);
+            padding: 16px 0 18px;
+        }
+
+        .empty-card { grid-column: 1 / -1; text-align: center; padding: 26px; color: var(--muted); }
+
+        /* --- MAIN CALENDAR CARD --- */
+        .cal-wrapper { overflow: hidden; }
+
+        .cal-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--line);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .cal-nav-btns { display: flex; gap: 8px; align-items: center; }
+
+        .cal-month-title {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .cal-hebrew-month {
+            font-size: 12px;
+            font-weight: 600;
+            color: #5f4f98;
+            background: #ece8f6;
+            padding: 3px 10px;
+            border-radius: 999px;
+            letter-spacing: 0;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            padding: 12px 12px 0;
+        }
+        .weekday {
+            text-align: center;
+            padding: 4px 2px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+        }
+        .weekday.wkend { color: var(--coral); }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            padding: 6px 12px 14px;
+        }
+
+        .day-cell {
+            min-height: 100px;
+            background: #fff;
+            border: 1px solid var(--line-soft);
+            border-radius: 12px;
+            padding: 7px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            transition: border-color 0.12s, box-shadow 0.12s;
+            position: relative;
+            min-width: 0;
+        }
+        .day-cell.wkend { background: #fcfaf6; }
+        .day-cell:hover { border-color: #cfc7b8; box-shadow: 0 4px 14px rgba(38, 48, 64, 0.07); }
+        .day-cell.other-month { opacity: 0.4; }
+        .day-cell.is-today { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal); }
+
+        .day-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
+        .day-num { font-size: 14px; font-weight: 700; }
+        .day-cell.is-today .day-num {
+            background: var(--teal);
+            color: #fff;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: -2px 0 0 -2px;
+        }
+        .day-heb { font-size: 10px; color: #9b8fc4; font-weight: 500; text-align: right; line-height: 1.2; }
+
+        .day-events { display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+
+        .ev-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.35;
+            background: var(--c-soft);
+            color: var(--c-text);
+        }
+        .ev-pill.pinned { box-shadow: inset 3px 0 0 var(--c); }
+        .ev-pill.pinned::before { content: '⏳ '; }
+        .more-pill { font-size: 10px; color: var(--muted); padding-left: 3px; }
+
+        /* --- MODALS --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(38, 48, 64, 0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px;
+            backdrop-filter: blur(3px);
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .modal {
+            width: 100%;
+            max-width: 480px;
+            max-height: 88vh;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: popIn 0.18s ease-out;
+        }
+        @keyframes popIn { from { transform: translateY(8px) scale(0.98); opacity: 0; } }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .layer-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 11px 14px;
+            cursor: pointer;
+        }
+        .layer-toggle:hover { background: #fcfaf6; }
+        .layer-toggle span { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .layer-toggle input { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; }
+
+        .upcoming-list { display: flex; flex-direction: column; gap: 8px; }
+        .up-item {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--c, var(--line));
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .up-info { min-width: 0; }
+        .up-name { font-size: 14px; font-weight: 700; }
+        .up-sub  { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+        .field input {
+            background: #fff;
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font: inherit;
+            font-size: 15px;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .field input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.15); }
+        .field input.oops { border-color: var(--coral); animation: shake 0.3s; }
+        @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+        .emoji-picks { display: flex; gap: 6px; flex-wrap: wrap; }
+        .emoji-picks button {
+            font-size: 18px;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            width: 38px;
+            height: 38px;
+            cursor: pointer;
+        }
+        .emoji-picks button:hover { background: #fcfaf6; border-color: #cfc7b8; }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line-soft);
+        }
+
+        @media (max-width: 720px) {
+            .container { padding: 16px 12px 32px; }
+            .journey { padding: 14px 12px 6px; }
+            .days-grid, .weekdays { gap: 3px; padding-left: 6px; padding-right: 6px; }
+            .day-cell { min-height: 72px; padding: 4px; border-radius: 8px; }
+            .ev-pill { font-size: 9px; padding: 1px 3px; }
+            .day-heb { font-size: 8px; text-align: left; }
+            .day-top { flex-direction: column; gap: 0; }
+            .weekday { font-size: 10px; letter-spacing: 0; }
+            .cal-month-title { font-size: 20px; }
+            .brand { font-size: 18px; }
+        }
+        @media (max-width: 520px) {
+            .ev-name { display: none; }
+            .ev-pill { text-overflow: clip; text-align: center; }
+            .ev-pill.pinned::before { content: ''; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand"><span class="planet">🪐</span> Cosmic Calendar</div>
+        <div class="top-actions">
+            <a class="btn" href="index.html" title="Back to Home" style="text-decoration:none;">🏠 Home</a>
+            <button class="btn" onclick="openModal('layers-modal')">⚙️ Layers</button>
+            <button class="btn accent" onclick="openUpcomingModal()">🗓️ Upcoming</button>
+            <button class="btn primary" onclick="openModal('custom-modal')">＋ Add Event</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- COUNTDOWNS -->
+        <section>
+            <div class="section-header">
+                <div class="section-title">Countdowns</div>
+                <div class="section-hint">Tap any day or “Upcoming” to add a countdown</div>
+            </div>
+            <div class="journey sticker" id="journey"></div>
+            <div class="countdown-grid" id="countdown-grid"></div>
+        </section>
+
+        <!-- MAIN LAYERED CALENDAR -->
+        <section class="cal-wrapper sticker">
+            <div class="cal-nav">
+                <div class="cal-month-title">
+                    <span id="cal-month-label">Month Year</span>
+                    <span class="cal-hebrew-month" id="cal-hebrew-label" style="display:none;"></span>
+                </div>
+                <div class="cal-nav-btns">
+                    <button class="btn round" onclick="changeMonth(-1)" title="Previous month">◀</button>
+                    <button class="btn" onclick="goToday()">Today</button>
+                    <button class="btn round" onclick="changeMonth(1)" title="Next month">▶</button>
+                </div>
+            </div>
+
+            <div class="weekdays">
+                <div class="weekday wkend">Sun</div>
+                <div class="weekday">Mon</div>
+                <div class="weekday">Tue</div>
+                <div class="weekday">Wed</div>
+                <div class="weekday">Thu</div>
+                <div class="weekday">Fri</div>
+                <div class="weekday wkend">Sat</div>
+            </div>
+            <div class="days-grid" id="days-grid"></div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: CALENDAR LAYERS MENU -->
+    <div class="modal-backdrop" id="layers-modal" onclick="if(event.target===this) closeModals()">
+        <div class="modal sticker">
+            <div class="modal-title">
+                <span>Calendar layers</span>
+                <button class="btn round" onclick="closeModals()">✕</button>
+            </div>
+            <label class="layer-toggle">
+                <span>🌕 Seasons & Moon Phases</span>
+                <input type="checkbox" id="lay-space" onchange="toggleLayer('space', this.checked)">
+            </label>
+            <label class="layer-toggle">
+                <span>✡️ Hebrew Dates</span>
+                <input type="checkbox" id="lay-hebrewDate" onchange="toggleLayer('hebrewDate', this.checked)">
+            </label>
+            <label class="layer-toggle">
+                <span>🕎 Jewish Holidays</span>
+                <input type="checkbox" id="lay-jewish" onchange="toggleLayer('jewish', this.checked)">
+            </label>
+            <label class="layer-toggle">
+                <span>✝️ Christian & World Holidays</span>
+                <input type="checkbox" id="lay-christian" onchange="toggleLayer('christian', this.checked)">
+            </label>
+            <label class="layer-toggle">
+                <span>☪️ Islamic Holidays</span>
+                <input type="checkbox" id="lay-islamic" onchange="toggleLayer('islamic', this.checked)">
+            </label>
+            <label class="layer-toggle">
+                <span>🏛️ History Milestones</span>
+                <input type="checkbox" id="lay-history" onchange="toggleLayer('history', this.checked)">
+            </label>
+            <div class="modal-footer">
+                <button class="btn primary" onclick="closeModals()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: UPCOMING EVENTS PICKER -->
+    <div class="modal-backdrop" id="upcoming-modal" onclick="if(event.target===this) closeModals()">
+        <div class="modal sticker">
+            <div class="modal-title">
+                <span>Upcoming · next 90 days</span>
+                <button class="btn round" onclick="closeModals()">✕</button>
+            </div>
+            <div class="upcoming-list" id="upcoming-list"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: ADD CUSTOM EVENT -->
+    <div class="modal-backdrop" id="custom-modal" onclick="if(event.target===this) closeModals()">
+        <div class="modal sticker">
+            <div class="modal-title">
+                <span>Add an event</span>
+                <button class="btn round" onclick="closeModals()">✕</button>
+            </div>
+            <div class="field">
+                <label>Event name</label>
+                <input type="text" id="cust-name" placeholder="e.g. Grandma's Birthday, Science Fair">
+            </div>
+            <div class="field">
+                <label>Icon</label>
+                <div class="emoji-picks" id="emoji-picks"></div>
+                <input type="text" id="cust-emoji" value="🎂" maxlength="4">
+            </div>
+            <div class="field">
+                <label>Date</label>
+                <input type="date" id="cust-date">
+            </div>
+            <label class="layer-toggle">
+                <span>🔁 Repeats every year</span>
+                <input type="checkbox" id="cust-repeat" checked>
+            </label>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeModals()">Cancel</button>
+                <button class="btn primary" onclick="saveCustomEvent()">Save & Count Down</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: DAY INSPECTOR -->
+    <div class="modal-backdrop" id="day-modal" onclick="if(event.target===this) closeModals()">
+        <div class="modal sticker">
+            <div class="modal-title">
+                <span id="day-modal-title">Date</span>
+                <button class="btn round" onclick="closeModals()">✕</button>
+            </div>
+            <div id="day-modal-sub" style="font-size:13px; font-weight:800; color:var(--muted); margin-top:-6px;"></div>
+            <div class="upcoming-list" id="day-modal-list"></div>
+        </div>
+    </div>
+
+<script>
+    // =========================================================================
+    // 1. PERSISTENT STATE (LOCALSTORAGE)
+    // =========================================================================
+    const STORAGE_KEY = 'cosmic_calendar_v1';
+    const DEFAULT_STATE = {
+        layers: {
+            space: true,
+            hebrewDate: true,
+            jewish: true,
+            christian: true,
+            islamic: false,
+            history: true
+        },
+        customEvents: [],
+        pinnedIds: [] // Array of event keys pinned to the countdowns
+    };
+
+    let state = loadState();
+    let viewDate = new Date();
+    viewDate.setDate(1);
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                return {
+                    layers: { ...DEFAULT_STATE.layers, ...(parsed.layers || {}) },
+                    customEvents: parsed.customEvents || [],
+                    pinnedIds: parsed.pinnedIds || []
+                };
+            }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // =========================================================================
+    // 2. ASTRONOMICAL, HEBREW, ISLAMIC, CHRISTIAN & HISTORY ENGINES
+    // =========================================================================
+    const hebFmt = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'short' });
+    const hebFullFmt = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric' });
+    let islFmt = null;
+    try {
+        islFmt = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric' });
+    } catch (e) {
+        try { islFmt = new Intl.DateTimeFormat('en-u-ca-islamic', { day: 'numeric', month: 'numeric' }); } catch (e2) {}
+    }
+
+    // Synodic moon phase calculation (0 = New Moon, 14.76 = Full Moon)
+    function getMoonAge(date) {
+        const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+        const cur = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0);
+        const synodic = 29.53058867;
+        return (((cur - ref) / 86400000) % synodic + synodic) % synodic;
+    }
+
+    function getMoonPeak(date) {
+        const prev = getMoonAge(new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1));
+        const cur = getMoonAge(date);
+        if (prev > 27 && cur < 2) return { emoji: '🌑', name: 'New Moon', id: 'new-moon' };
+        if (prev < 14.765 && cur >= 14.765) return { emoji: '🌕', name: 'Full Moon', id: 'full-moon' };
+        return null;
+    }
+
+    // Anonymous Gregorian Easter algorithm
+    function getEaster(year) {
+        const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+        const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4), k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return { month, day };
+    }
+
+    const HISTORY_EVENTS = {
+        '1-27': { emoji: '🎼', name: 'Mozart Born (1756)' },
+        '2-20': { emoji: '🦕', name: 'First Dinosaur Named (1824)' },
+        '3-10': { emoji: '☎️', name: 'First Phone Call (1876)' },
+        '3-12': { emoji: '🌐', name: 'World Wide Web Born (1989)' },
+        '3-14': { emoji: '🧠', name: 'Einstein Born & Pi Day' },
+        '4-12': { emoji: '🚀', name: 'First Human in Space (1961)' },
+        '4-22': { emoji: '🌍', name: 'First Earth Day (1970)' },
+        '5-29': { emoji: '🏔️', name: 'Mt. Everest Summited (1953)' },
+        '6-16': { emoji: '👩‍🚀', name: 'First Woman in Space (1963)' },
+        '7-20': { emoji: '👨‍🚀', name: 'Apollo 11 Moon Landing (1969)' },
+        '8-6':  { emoji: '🤖', name: 'Curiosity Rover on Mars (2012)' },
+        '9-23': { emoji: '🔵', name: 'Neptune Discovered (1846)' },
+        '10-4': { emoji: '🛰️', name: 'Sputnik 1 Launched (1957)' },
+        '11-2': { emoji: '🛸', name: 'ISS Crew Arrives (2000)' },
+        '12-17':{ emoji: '✈️', name: 'Wright Brothers Flight (1903)' }
+    };
+
+    const SOLAR_EVENTS = {
+        '3-20':  { emoji: '🌱', name: 'Spring Equinox' },
+        '6-21':  { emoji: '☀️', name: 'Summer Solstice' },
+        '9-22':  { emoji: '🍂', name: 'Autumn Equinox' },
+        '12-21': { emoji: '❄️', name: 'Winter Solstice' }
+    };
+
+    const CHRISTIAN_WORLD = {
+        '1-1':   { emoji: '🎆', name: "New Year's Day" },
+        '2-14':  { emoji: '❤️', name: "Valentine's Day" },
+        '10-31': { emoji: '🎃', name: 'Halloween' },
+        '12-24': { emoji: '🎄', name: 'Christmas Eve' },
+        '12-25': { emoji: '🎁', name: 'Christmas Day' }
+    };
+
+    const JEWISH_MAP = {
+        '1 Tishri':   { emoji: '🍎', name: 'Rosh Hashanah' },
+        '10 Tishri':  { emoji: '🕯️', name: 'Yom Kippur' },
+        '15 Tishri':  { emoji: '🌿', name: 'Sukkot' },
+        '25 Kislev':  { emoji: '🕎', name: 'Hanukkah Starts' },
+        '15 Shevat':  { emoji: '🌳', name: 'Tu BiShvat' },
+        '14 Adar':    { emoji: '🎭', name: 'Purim' },
+        '14 Adar II': { emoji: '🎭', name: 'Purim' },
+        '15 Nisan':   { emoji: '🫓', name: 'Passover Starts' },
+        '6 Sivan':    { emoji: '🌾', name: 'Shavuot' }
+    };
+
+    function getHebrewParts(date) {
+        const parts = hebFmt.formatToParts(date);
+        const day = parts.find(p => p.type === 'day')?.value || '';
+        const month = parts.find(p => p.type === 'month')?.value || '';
+        return { day, month, label: `${day} ${month}` };
+    }
+
+    function getEventsForDate(date) {
+        const y = date.getFullYear();
+        const m = date.getMonth() + 1;
+        const d = date.getDate();
+        const mdKey = `${m}-${d}`;
+        const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const events = [];
+
+        // 1. Custom Events
+        state.customEvents.forEach(ce => {
+            const [, cm, cd] = ce.date.split('-').map(Number);
+            if (ce.repeat ? (cm === m && cd === d) : (ce.date === iso)) {
+                events.push({
+                    id: `custom_${ce.id}_${y}`,
+                    customId: ce.id,
+                    emoji: ce.emoji || '🎉',
+                    name: ce.name,
+                    cat: 'custom',
+                    dateStr: iso
+                });
+            }
+        });
+
+        // 2. Solar & Moon Peaks
+        if (state.layers.space) {
+            if (SOLAR_EVENTS[mdKey]) {
+                events.push({ id: `solar_${mdKey}_${y}`, ...SOLAR_EVENTS[mdKey], cat: 'space', dateStr: iso });
+            }
+            const mp = getMoonPeak(date);
+            if (mp) {
+                events.push({ id: `moon_${mp.id}_${iso}`, emoji: mp.emoji, name: mp.name, cat: 'space', dateStr: iso });
+            }
+        }
+
+        // 3. Jewish Holidays (via native Hebrew calendar)
+        if (state.layers.jewish) {
+            const h = getHebrewParts(date);
+            const hKey = `${h.day} ${h.month}`;
+            if (JEWISH_MAP[hKey]) {
+                events.push({ id: `jewish_${hKey}_${y}`, ...JEWISH_MAP[hKey], cat: 'religion', dateStr: iso });
+            }
+        }
+
+        // 4. Christian & World Holidays
+        if (state.layers.christian) {
+            if (CHRISTIAN_WORLD[mdKey]) {
+                events.push({ id: `chris_${mdKey}_${y}`, ...CHRISTIAN_WORLD[mdKey], cat: 'religion', dateStr: iso });
+            }
+            const easter = getEaster(y);
+            if (easter.month === m && easter.day === d) {
+                events.push({ id: `easter_${y}`, emoji: '🐣', name: 'Easter Sunday', cat: 'religion', dateStr: iso });
+            }
+        }
+
+        // 5. Islamic Holidays
+        if (state.layers.islamic && islFmt) {
+            try {
+                const parts = islFmt.formatToParts(date);
+                const iday = parts.find(p => p.type === 'day')?.value;
+                const imon = parts.find(p => p.type === 'month')?.value;
+                const iKey = `${iday}-${imon}`;
+                if (iKey === '1-9')   events.push({ id: `isl_ram_${y}`, emoji: '🌙', name: 'Ramadan Begins', cat: 'religion', dateStr: iso });
+                if (iKey === '1-10')  events.push({ id: `isl_fitr_${y}`, emoji: '✨', name: 'Eid al-Fitr', cat: 'religion', dateStr: iso });
+                if (iKey === '10-12') events.push({ id: `isl_adha_${y}`, emoji: '🕌', name: 'Eid al-Adha', cat: 'religion', dateStr: iso });
+            } catch (e) {}
+        }
+
+        // 6. History Milestones
+        if (state.layers.history && HISTORY_EVENTS[mdKey]) {
+            events.push({ id: `hist_${mdKey}_${y}`, ...HISTORY_EVENTS[mdKey], cat: 'history', dateStr: iso });
+        }
+
+        return events;
+    }
+
+    function startOfToday() {
+        const t = new Date();
+        return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    }
+
+    function getUpcomingEvents(daysAhead = 95) {
+        const list = [];
+        const today = startOfToday();
+        for (let i = 0; i <= daysAhead; i++) {
+            const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+            getEventsForDate(d).forEach(ev => list.push({ ...ev, dateObj: d, daysAway: i }));
+        }
+        return list;
+    }
+
+    // Auto-pin 3 exciting upcoming events on very first visit
+    function ensureInitialPins() {
+        if (state.pinnedIds.length === 0) {
+            getUpcomingEvents(60).slice(0, 3).forEach(ev => state.pinnedIds.push(ev.id));
+            saveState();
+        }
+    }
+
+    // =========================================================================
+    // 3. RENDERING: JOURNEY TRACK, COUNTDOWN CARDS & CALENDAR
+    // =========================================================================
+    let activeCountdownEvents = [];
+    let renderedDayKey = startOfToday().toDateString();
+
+    function refreshCountdownData() {
+        const upcoming = getUpcomingEvents(366);
+        activeCountdownEvents = upcoming.filter(ev => state.pinnedIds.includes(ev.id));
+        renderJourney();
+        renderCountdownCards();
+    }
+
+    function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
+
+    // --- Timeline: every pinned event at its real distance from today ---
+    function renderJourney() {
+        const el = document.getElementById('journey');
+        const evs = activeCountdownEvents;
+        if (evs.length === 0) { el.style.display = 'none'; return; }
+        el.style.display = '';
+
+        const furthest = Math.max(...evs.map(e => e.daysAway));
+        const span = [7, 14, 31, 61, 92, 183, 275, 366].find(s => s >= furthest * 1.06 + 1) || Math.ceil(furthest * 1.06 + 1);
+        const pct = d => (d / span) * 100;
+
+        // Ticks: weeks for short spans, month names for long ones
+        const today = startOfToday();
+        const ticks = [];
+        if (span <= 61) {
+            for (let w = 1; w * 7 < span; w++) ticks.push({ d: w * 7, label: plural(w, 'week') });
+        } else {
+            for (let mo = 1; ; mo++) {
+                const first = new Date(today.getFullYear(), today.getMonth() + mo, 1);
+                const d = Math.round((first - today) / 86400000);
+                if (d >= span) break;
+                const label = first.toLocaleDateString(undefined, { month: 'short' }) + (first.getMonth() === 0 ? ` ${first.getFullYear()}` : '');
+                ticks.push({ d, label });
+            }
+        }
+
+        // Stack bubbles into lanes so they don't overlap
+        const innerWidth = Math.max(200, el.clientWidth - 92);
+        const gapPct = (50 / innerWidth) * 100;
+        const lanesLast = [];
+        const LANE_H = 56;
+        const markers = evs.map((ev, i) => {
+            const x = pct(ev.daysAway);
+            let lane = lanesLast.findIndex(last => x - last >= gapPct);
+            if (lane === -1) { lane = lanesLast.length; lanesLast.push(x); } else { lanesLast[lane] = x; }
+            const days = ev.daysAway === 0 ? 'today' : `${ev.daysAway}d`;
+            return `
+                <div class="jm cat-${ev.cat}" style="left:${x}%; z-index:${20 - lane}" onclick="scrollToCard(${i})">
+                    <div class="jm-name">${escapeHtml(ev.name)} · ${ev.daysAway === 0 ? 'today' : 'in ' + plural(ev.daysAway, 'day')}</div>
+                    <div class="jm-bubble">${ev.emoji}<span class="jm-days">${days}</span></div>
+                    <div class="jm-stalk" style="height:${14 + lane * LANE_H}px"></div>
+                </div>`;
+        }).join('');
+        const skyH = 14 + (lanesLast.length - 1) * LANE_H + 48 + 12;
+
+        let notches = ticks.map(t => `<div class="track-notch" style="left:${pct(t.d)}%"></div>`).join('');
+        if (span <= 31) {
+            for (let d = 1; d < span; d++) notches += `<div class="track-notch minor" style="left:${pct(d)}%"></div>`;
+        }
+        const tickLabels = ticks.filter(t => pct(t.d) > 7).map(t => `<div class="track-tick" style="left:${pct(t.d)}%">${t.label}</div>`).join('');
+
+        el.innerHTML = `
+            <div class="journey-head">
+                <span>Timeline</span>
+                <small>${span <= 31 ? 'each small tick is one day' : 'drawn to scale from today'}</small>
+            </div>
+            <div class="journey-inner">
+                <div class="journey-sky" style="height:${skyH}px">${markers}</div>
+                <div class="track">
+                    <span class="track-today"></span>
+                    ${notches}
+                </div>
+                <div class="track-ticks">
+                    <div class="track-tick home" style="left:0">Today</div>
+                    ${tickLabels}
+                </div>
+            </div>`;
+    }
+
+    function scrollToCard(i) {
+        const card = document.getElementById(`cd-card-${i}`);
+        if (!card) return;
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('flash');
+        void card.offsetWidth;
+        card.classList.add('flash');
+    }
+
+    function countWeekends(fromDate, days) {
+        let n = 0;
+        for (let i = 1; i < days; i++) {
+            const d = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() + i);
+            if (d.getDay() === 6) n++;
+        }
+        return n;
+    }
+
+    function funNote(days) {
+        if (days === 1) return 'Tomorrow';
+        if (days < 7) return 'Later this week';
+        const weekends = countWeekends(startOfToday(), days);
+        if (days <= 60) return weekends === 0 ? 'No weekends in between' : `${plural(weekends, 'weekend')} away`;
+        const months = Math.round(days / 30.44);
+        return `About ${plural(months, 'month')} · ${plural(weekends, 'weekend')}`;
+    }
+
+    function dayChart(ev) {
+        const days = ev.daysAway;
+        if (days <= 42) {
+            let dots = '';
+            for (let i = 0; i < days; i++) dots += `<span class="dot${i === 0 ? ' tonight' : ''}"></span>`;
+            return `
+                <div class="daychart by-day">${dots}<span class="dot goal">${ev.emoji}</span></div>
+                <div class="chart-key"><span class="dot"></span> one day · each row is a week</div>`;
+        }
+        const weeks = Math.ceil(days / 7);
+        let blocks = '';
+        for (let i = 0; i < weeks; i++) blocks += `<span class="dot${i === 0 ? ' tonight' : ''}"></span>`;
+        return `
+            <div class="daychart by-week">${blocks}<span class="dot goal">${ev.emoji}</span></div>
+            <div class="chart-key"><span class="dot" style="border-radius:2px"></span> one week · each row is 3 months</div>`;
+    }
+
+    function renderCountdownCards() {
+        const grid = document.getElementById('countdown-grid');
+        grid.innerHTML = '';
+
+        if (activeCountdownEvents.length === 0) {
+            grid.innerHTML = `
+                <div class="sticker empty-card">
+                    <div style="font-size:40px;">🔭</div>
+                    No countdowns yet. Pick something from <b>Upcoming</b> or <b>＋ Add Event</b> to start one.
+                </div>`;
+            return;
+        }
+
+        activeCountdownEvents.forEach((ev, i) => {
+            const card = document.createElement('div');
+            const isToday = ev.daysAway === 0;
+            card.className = `cd-card sticker cat-${ev.cat}${isToday ? ' is-today' : ''}`;
+            card.id = `cd-card-${i}`;
+            const prettyDate = ev.dateObj.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+            const body = isToday
+                ? `<div class="today-badge">🎉 It's today</div>`
+                : `
+                    <div class="cd-big">
+                        <span class="cd-num">${ev.daysAway}</span>
+                        <span class="cd-unit-lbl">${ev.daysAway === 1 ? 'day' : 'days'} to go</span>
+                    </div>
+                    <div class="cd-note">${funNote(ev.daysAway)}</div>
+                    ${dayChart(ev)}
+                    <div class="cd-clock" id="timer-${i}"></div>`;
+
+            card.innerHTML = `
+                <div class="cd-head">
+                    <div class="cd-emoji">${ev.emoji}</div>
+                    <div class="cd-titles">
+                        <div class="cd-title">${escapeHtml(ev.name)}</div>
+                        <div class="cd-date">${prettyDate}</div>
+                    </div>
+                    <button class="cd-unpin" onclick="togglePin('${ev.id}')" title="Remove this countdown">✕</button>
+                </div>
+                <div class="cd-body">${body}</div>`;
+            grid.appendChild(card);
+        });
+        tickCountdowns();
+    }
+
+    function tickCountdowns() {
+        // Crossed midnight while the page was open? Redraw everything.
+        const dayKey = startOfToday().toDateString();
+        if (dayKey !== renderedDayKey) {
+            renderedDayKey = dayKey;
+            renderCalendar();
+            refreshCountdownData();
+            return;
+        }
+
+        const now = Date.now();
+        activeCountdownEvents.forEach((ev, i) => {
+            const el = document.getElementById(`timer-${i}`);
+            if (!el) return;
+            const diff = ev.dateObj.getTime() - now;
+            if (diff <= 0) return;
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            const pad = n => String(n).padStart(2, '0');
+            el.textContent = `⏱ ${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+        });
+    }
+
+    function renderCalendar() {
+        const y = viewDate.getFullYear();
+        const m = viewDate.getMonth();
+        document.getElementById('cal-month-label').innerText = viewDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+        // Show Hebrew Month(s) in header if enabled
+        const hebLbl = document.getElementById('cal-hebrew-label');
+        if (state.layers.hebrewDate) {
+            const firstH = getHebrewParts(new Date(y, m, 1)).month;
+            const lastH = getHebrewParts(new Date(y, m + 1, 0)).month;
+            hebLbl.innerText = firstH === lastH ? firstH : `${firstH} / ${lastH}`;
+            hebLbl.style.display = 'inline-block';
+        } else {
+            hebLbl.style.display = 'none';
+        }
+
+        const grid = document.getElementById('days-grid');
+        grid.innerHTML = '';
+
+        const firstDayOfWeek = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayStr = new Date().toDateString();
+        const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
+
+        for (let i = 0; i < totalCells; i++) {
+            const cellDate = new Date(y, m, 1 - firstDayOfWeek + i);
+            const isOther = cellDate.getMonth() !== m;
+            const isToday = cellDate.toDateString() === todayStr;
+            const isWkend = cellDate.getDay() === 0 || cellDate.getDay() === 6;
+            const evs = getEventsForDate(cellDate);
+
+            const cell = document.createElement('div');
+            cell.className = 'day-cell' + (isOther ? ' other-month' : '') + (isToday ? ' is-today' : '') + (isWkend ? ' wkend' : '');
+            cell.onclick = () => openDayModal(cellDate);
+
+            const hebStr = state.layers.hebrewDate ? getHebrewParts(cellDate).label : '';
+            let evHtml = '';
+            evs.slice(0, 3).forEach(ev => {
+                const pinned = state.pinnedIds.includes(ev.id) ? ' pinned' : '';
+                evHtml += `<div class="ev-pill cat-${ev.cat}${pinned}" title="${escapeHtml(ev.name)}">${ev.emoji} <span class="ev-name">${escapeHtml(ev.name)}</span></div>`;
+            });
+            if (evs.length > 3) evHtml += `<div class="more-pill">+${evs.length - 3} more</div>`;
+
+            cell.innerHTML = `
+                <div class="day-top">
+                    <span class="day-num">${cellDate.getDate()}</span>
+                    ${hebStr ? `<span class="day-heb">${hebStr}</span>` : ''}
+                </div>
+                <div class="day-events">${evHtml}</div>`;
+            grid.appendChild(cell);
+        }
+    }
+
+    // =========================================================================
+    // 4. INTERACTION & MODALS
+    // =========================================================================
+    function changeMonth(delta) {
+        viewDate.setMonth(viewDate.getMonth() + delta);
+        renderCalendar();
+    }
+
+    function goToday() {
+        viewDate = new Date();
+        viewDate.setDate(1);
+        renderCalendar();
+    }
+
+    function openModal(id) {
+        closeModals();
+        if (id === 'layers-modal') {
+            Object.keys(state.layers).forEach(k => {
+                const el = document.getElementById(`lay-${k}`);
+                if (el) el.checked = state.layers[k];
+            });
+        }
+        document.getElementById(id).classList.add('open');
+    }
+
+    function closeModals() {
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    function toggleLayer(key, checked) {
+        state.layers[key] = checked;
+        saveState();
+        renderCalendar();
+        refreshCountdownData();
+    }
+
+    function togglePin(eventId) {
+        const idx = state.pinnedIds.indexOf(eventId);
+        if (idx >= 0) state.pinnedIds.splice(idx, 1);
+        else state.pinnedIds.push(eventId);
+        saveState();
+        refreshCountdownData();
+        renderCalendar();
+        if (document.getElementById('upcoming-modal').classList.contains('open')) openUpcomingModal();
+    }
+
+    function pinButton(ev, extraJs = '') {
+        const pinned = state.pinnedIds.includes(ev.id);
+        return `<button class="btn ${pinned ? 'danger' : 'primary'}" onclick="togglePin('${ev.id}'); ${extraJs}">
+                    ${pinned ? 'Remove' : '⏳ Count down'}
+                </button>`;
+    }
+
+    function openUpcomingModal() {
+        closeModals();
+        const list = document.getElementById('upcoming-list');
+        list.innerHTML = '';
+        const up = getUpcomingEvents(90);
+
+        if (up.length === 0) {
+            list.innerHTML = `<div style="color:var(--muted); text-align:center; padding:20px; font-weight:700;">Nothing coming up in these layers. Turn more on in ⚙️ Layers.</div>`;
+        } else {
+            up.forEach(ev => {
+                const row = document.createElement('div');
+                row.className = `up-item cat-${ev.cat}`;
+                const dayTxt = ev.daysAway === 0 ? 'Today' : ev.daysAway === 1 ? 'Tomorrow' : `in ${ev.daysAway} days`;
+                row.innerHTML = `
+                    <div class="up-info">
+                        <div class="up-name">${ev.emoji} ${escapeHtml(ev.name)}</div>
+                        <div class="up-sub">${ev.dateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} • <b>${dayTxt}</b></div>
+                    </div>
+                    ${pinButton(ev)}`;
+                list.appendChild(row);
+            });
+        }
+        document.getElementById('upcoming-modal').classList.add('open');
+    }
+
+    function moonEmoji(age) {
+        const phases = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+        return phases[Math.round(age / 29.53 * 8) % 8];
+    }
+
+    function openDayModal(date) {
+        closeModals();
+        document.getElementById('day-modal-title').innerText = date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        const moonAge = getMoonAge(date);
+        const moonPct = Math.round((1 - Math.cos((moonAge / 29.53) * Math.PI * 2)) * 50);
+        const hebTxt = state.layers.hebrewDate ? ` • ✡️ ${hebFullFmt.format(date)}` : '';
+        document.getElementById('day-modal-sub').innerText = `${moonEmoji(moonAge)} Moon ${moonPct}% lit${hebTxt}`;
+
+        const list = document.getElementById('day-modal-list');
+        list.innerHTML = '';
+        const evs = getEventsForDate(date);
+        const isPast = date < startOfToday();
+
+        if (evs.length === 0) {
+            list.innerHTML = `
+                <div style="color:var(--muted); text-align:center; padding:16px; font-weight:700;">
+                    Nothing on this day yet.<br><br>
+                    <button class="btn primary" onclick="openCustomFor('${toIso(date)}')">＋ Add an event here</button>
+                </div>`;
+        } else {
+            evs.forEach(ev => {
+                const row = document.createElement('div');
+                row.className = `up-item cat-${ev.cat}`;
+                row.innerHTML = `
+                    <div class="up-info">
+                        <div class="up-name">${ev.emoji} ${escapeHtml(ev.name)}</div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        ${isPast ? '' : pinButton(ev, `openDayModal(new Date(${date.getTime()}))`)}
+                        ${ev.customId ? `<button class="btn danger round" title="Delete event" onclick="deleteCustomEvent('${ev.customId}')">🗑️</button>` : ''}
+                    </div>`;
+                list.appendChild(row);
+            });
+        }
+        document.getElementById('day-modal').classList.add('open');
+    }
+
+    function toIso(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function openCustomFor(iso) {
+        openModal('custom-modal');
+        document.getElementById('cust-date').value = iso;
+        document.getElementById('cust-name').focus();
+    }
+
+    const EMOJI_CHOICES = ['🎂', '🎉', '🎁', '🏖️', '🎒', '⚽', '🎭', '🐶', '✈️', '🏕️', '🎄', '👵'];
+    document.getElementById('emoji-picks').innerHTML = EMOJI_CHOICES
+        .map(e => `<button type="button" onclick="document.getElementById('cust-emoji').value='${e}'">${e}</button>`).join('');
+
+    function saveCustomEvent() {
+        const nameEl = document.getElementById('cust-name');
+        const dateEl = document.getElementById('cust-date');
+        const name = nameEl.value.trim();
+        const emoji = document.getElementById('cust-emoji').value.trim() || '🎉';
+        const date = dateEl.value;
+        const repeat = document.getElementById('cust-repeat').checked;
+
+        let ok = true;
+        [[nameEl, name], [dateEl, date]].forEach(([el, val]) => {
+            el.classList.remove('oops');
+            if (!val) { void el.offsetWidth; el.classList.add('oops'); ok = false; }
+        });
+        if (!ok) return;
+
+        const id = 'c_' + Date.now().toString(36);
+        state.customEvents.push({ id, name, emoji, date, repeat });
+
+        // Auto-pin the newly created custom event for its next occurrence
+        const [cy, cm, cd] = date.split('-').map(Number);
+        const today = startOfToday();
+        let targetYear = repeat ? today.getFullYear() : cy;
+        if (repeat && new Date(targetYear, cm - 1, cd) < today) targetYear++;
+        state.pinnedIds.push(`custom_${id}_${targetYear}`);
+
+        saveState();
+        nameEl.value = '';
+        closeModals();
+        renderCalendar();
+        refreshCountdownData();
+    }
+
+    function deleteCustomEvent(customId) {
+        state.customEvents = state.customEvents.filter(c => c.id !== customId);
+        state.pinnedIds = state.pinnedIds.filter(pid => !pid.startsWith(`custom_${customId}_`));
+        saveState();
+        closeModals();
+        renderCalendar();
+        refreshCountdownData();
+    }
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    // --- BOOT ---
+    ensureInitialPins();
+    renderCalendar();
+    refreshCountdownData();
+    setInterval(tickCountdowns, 1000);
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderJourney, 150);
+    });
+</script>
+</body>
+</html>

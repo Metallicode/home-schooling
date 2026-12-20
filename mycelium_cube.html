@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mycelium Cube 36³ — High-Contrast 3D Matrix</title>
+    <style>
+        :root {
+            --bg: #020306;
+            --glass: rgba(8, 10, 18, 0.88);
+            --border: rgba(255, 255, 255, 0.16);
+            --text: #ffffff;
+            --muted: #94a3b8;
+            --accent: #00f0ff;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #080b14 0%, var(--bg) 70%);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* --- TOP BAR --- */
+        .topbar {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .glass-pill {
+            pointer-events: auto;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 7px 14px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+        }
+
+        .brand {
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            background: linear-gradient(90deg, #00f0ff, #ff007f, #ffe600);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            border: 1px solid transparent;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn:hover { background: rgba(255, 255, 255, 0.16); }
+        .btn:active { transform: scale(0.95); }
+        .btn.active {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        /* --- TRACKPAD ROTATION D-PAD (BOTTOM RIGHT) --- */
+        .rot-pad {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 8px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+            display: grid;
+            grid-template-columns: repeat(3, 36px);
+            grid-template-rows: repeat(3, 36px);
+            gap: 4px;
+            z-index: 12;
+        }
+
+        .rot-btn {
+            background: rgba(255, 255, 255, 0.09);
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.12s, transform 0.1s;
+        }
+        .rot-btn:hover { background: rgba(0, 240, 255, 0.24); border-color: var(--accent); }
+        .rot-btn:active { transform: scale(0.92); background: rgba(0, 240, 255, 0.4); }
+        .rot-btn.center { font-size: 13px; color: var(--accent); }
+
+        /* --- BOTTOM DOCK --- */
+        .dock {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 10px 16px;
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            max-width: calc(100vw - 160px);
+            z-index: 10;
+        }
+
+        .dock-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .brush-btn {
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--muted);
+            border: 1.5px solid transparent;
+            border-radius: 12px;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+        .brush-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
+        .brush-btn.active {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+        }
+
+        .sliders-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .slider-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+        .slider-bar input[type="range"] {
+            width: 105px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+        .slider-val {
+            color: var(--accent);
+            min-width: 58px;
+            text-align: right;
+        }
+
+        .swatch {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2.5px solid rgba(255, 255, 255, 0.28);
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .swatch:hover { transform: scale(1.14); }
+        .swatch.active {
+            transform: scale(1.24);
+            border-color: #fff;
+            box-shadow: 0 0 14px rgba(255, 255, 255, 0.85);
+        }
+        .swatch.rainbow {
+            background: conic-gradient(#ff003c, #ffe600, #00ff66, #00f0ff, #7c00ff, #ff007f, #ff003c);
+        }
+
+        .hint {
+            font-size: 10.5px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 760px) {
+            .rot-pad { bottom: 168px; right: 12px; }
+            .dock { max-width: calc(100vw - 24px); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="cubeCanvas"></canvas>
+
+    <!-- TOP FLOATING BAR -->
+    <div class="topbar">
+        <div class="glass-pill">
+            <span class="brand">🔮 Mycelium Cube 36³</span>
+            <span style="font-size:11px; color:var(--muted);">46,656 cells</span>
+        </div>
+        <div class="glass-pill">
+            <a class="btn" href="index.html" title="Back to Home" style="text-decoration:none;">🏠 Home</a>
+            <button class="btn active" id="btn-mode" onclick="toggleInteractMode()">🎨 Paint</button>
+            <button class="btn active" id="btn-spin" onclick="toggleAutoSpin()">🌀 Auto-Spin</button>
+            <button class="btn active" id="btn-sound" onclick="toggleSound()">🔊 Sound</button>
+            <button class="btn" onclick="rinseCube()">💧 Rinse</button>
+        </div>
+    </div>
+
+    <!-- TRACKPAD ROTATION D-PAD -->
+    <div class="rot-pad" aria-label="Rotate Cube">
+        <div></div>
+        <button class="rot-btn" id="rot-up" title="Tilt Up (W / ↑)">▲</button>
+        <div></div>
+        <button class="rot-btn" id="rot-left" title="Spin Left (A / ←)">◀</button>
+        <button class="rot-btn center" onclick="resetView()" title="Reset View">⌖</button>
+        <button class="rot-btn" id="rot-right" title="Spin Right (D / →)">▶</button>
+        <div></div>
+        <button class="rot-btn" id="rot-down" title="Tilt Down (S / ↓)">▼</button>
+        <div></div>
+    </div>
+
+    <!-- BOTTOM SENSORY DOCK -->
+    <div class="dock">
+        <div class="dock-row">
+            <button class="brush-btn active" id="br-watercolor" onclick="setBrush('watercolor')">💧 Watercolor</button>
+            <button class="brush-btn" id="br-mycelium" onclick="setBrush('mycelium')">🍄 Mycelium</button>
+            <button class="brush-btn" id="br-ripple" onclick="setBrush('ripple')">🌊 Ripple</button>
+            <button class="brush-btn" id="br-spores" onclick="setBrush('spores')">✨ Spores</button>
+        </div>
+
+        <div class="sliders-row">
+            <div class="slider-bar">
+                <span>🖌️ Size</span>
+                <input type="range" id="sl-size" min="1" max="4" step="1" value="2" oninput="setBrushSize(this.value)">
+                <span class="slider-val" id="val-size">Medium</span>
+            </div>
+            <div class="slider-bar">
+                <span>🎯 Depth</span>
+                <input type="range" id="sl-depth" min="0.05" max="0.95" step="0.02" value="0.50" oninput="setDepth(this.value)">
+                <span class="slider-val" id="val-depth">Core 50%</span>
+            </div>
+        </div>
+
+        <div class="dock-row" id="palette-row"></div>
+        <div class="hint">Click cube to paint inside • Use D-Pad or Arrow/WASD keys to rotate • Scroll adjusts depth</div>
+    </div>
+
+<script>
+    // =========================================================================
+    // 1. 36 × 36 × 36 VOLUMETRIC 3D MATRIX (46,656 CELLS)
+    // =========================================================================
+    const N = 36;
+    const N2 = N * N;
+    const TOTAL = N * N * N;
+    const STEP = 2.0 / N;
+
+    const vActive = new Uint8Array(TOTAL);
+    const vR  = new Float32Array(TOTAL);
+    const vG  = new Float32Array(TOTAL);
+    const vB  = new Float32Array(TOTAL);
+    const vTR = new Float32Array(TOTAL);
+    const vTG = new Float32Array(TOTAL);
+    const vTB = new Float32Array(TOTAL);
+    const vAlpha  = new Float32Array(TOTAL);
+    const vTAlpha = new Float32Array(TOTAL);
+    const vEnergy = new Float32Array(TOTAL);
+
+    const vX = new Float32Array(TOTAL);
+    const vY = new Float32Array(TOTAL);
+    const vZ = new Float32Array(TOTAL);
+
+    for (let z = 0; z < N; z++) {
+        for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+                const idx = x + y * N + z * N2;
+                vX[idx] = -1 + (x + 0.5) * STEP;
+                vY[idx] = -1 + (y + 0.5) * STEP;
+                vZ[idx] = -1 + (z + 0.5) * STEP;
+            }
+        }
+    }
+
+    function idxOf(x, y, z) { return x + y * N + z * N2; }
+
+    const DIRS_6 = [
+        [1, 0, 0], [-1, 0, 0],
+        [0, 1, 0], [0, -1, 0],
+        [0, 0, 1], [0, 0, -1]
+    ];
+
+    function getNeighbors(idx) {
+        const x = idx % N;
+        const y = Math.floor(idx / N) % N;
+        const z = Math.floor(idx / N2);
+        const out = [];
+        for (let d = 0; d < 6; d++) {
+            const nx = x + DIRS_6[d][0];
+            const ny = y + DIRS_6[d][1];
+            const nz = z + DIRS_6[d][2];
+            if (nx >= 0 && nx < N && ny >= 0 && ny < N && nz >= 0 && nz < N) {
+                out.push(idxOf(nx, ny, nz));
+            }
+        }
+        return out;
+    }
+
+    // =========================================================================
+    // 2. HIGH-CONTRAST NEON PALETTE & GENTLE PENTATONIC AUDIO
+    // =========================================================================
+    const PALETTE = [
+        { name: 'Electric Cyan', rgb: [0, 245, 255] },
+        { name: 'Hot Magenta',   rgb: [255, 0, 128] },
+        { name: 'Acid Yellow',   rgb: [255, 238, 0] },
+        { name: 'Laser Lime',    rgb: [0, 255, 95] },
+        { name: 'Blazing Orange',rgb: [255, 72, 0] },
+        { name: 'Ultraviolet',   rgb: [155, 45, 255] },
+        { name: 'Pure White',    rgb: [255, 255, 255] }
+    ];
+
+    const SIZE_LABELS = { 1: 'Fine', 2: 'Medium', 3: 'Large', 4: 'Mega' };
+
+    let activeColorIdx = 0;
+    let activeBrush = 'watercolor';
+    let brushSize = 2;
+    let interactMode = 'paint';
+    let autoSpin = true;
+    let soundOn = true;
+    let paintDepth = 0.50;
+    let rainbowHue = 0;
+
+    let audioCtx = null;
+    let lastNoteTime = 0;
+    const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
+    function playChime(type = 'drop') {
+        if (!soundOn) return;
+        const now = performance.now();
+        if (now - lastNoteTime < 75) return;
+        lastNoteTime = now;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const freq = SCALE[Math.floor(Math.random() * SCALE.length)] * (type === 'mycelium' ? 1.5 : 1.0);
+            osc.type = type === 'ripple' ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            if (type === 'drop') osc.frequency.exponentialRampToValueAtTime(freq * 1.15, t + 0.14);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.055, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.42);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + 0.45);
+        } catch (e) {}
+    }
+
+    function hslToRgb(h, s, l) {
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+    }
+
+    function getCurrentRGB() {
+        if (activeColorIdx === -1) {
+            rainbowHue = (rainbowHue + 18) % 360;
+            return hslToRgb(rainbowHue, 1.0, 0.55);
+        }
+        return PALETTE[activeColorIdx].rgb;
+    }
+
+    // =========================================================================
+    // 3. 3D LIVING GROWTH AGENTS (HIGH-CONTRAST PIGMENTS)
+    // =========================================================================
+    let agents = [];
+    const activeList = [];
+
+    function paintVoxel(idx, rgb, blend = 0.85, alpha = 0.72, energy = 1.0) {
+        if (!vActive[idx]) {
+            vActive[idx] = 1;
+            activeList.push(idx);
+            vR[idx] = vTR[idx] = rgb[0];
+            vG[idx] = vTG[idx] = rgb[1];
+            vB[idx] = vTB[idx] = rgb[2];
+            vAlpha[idx] = 0.08;
+            vTAlpha[idx] = alpha;
+        } else {
+            // Higher blend weight keeps new colors crisp and contrasting against existing ones
+            vTR[idx] = vTR[idx] * (1 - blend) + rgb[0] * blend;
+            vTG[idx] = vTG[idx] * (1 - blend) + rgb[1] * blend;
+            vTB[idx] = vTB[idx] * (1 - blend) + rgb[2] * blend;
+            vTAlpha[idx] = Math.min(0.94, Math.max(vTAlpha[idx], alpha));
+        }
+        vEnergy[idx] = Math.max(vEnergy[idx], energy);
+    }
+
+    function paintSeedCluster(centerIdx, rgb, alpha) {
+        const cx = centerIdx % N;
+        const cy = Math.floor(centerIdx / N) % N;
+        const cz = Math.floor(centerIdx / N2);
+        const rad = brushSize - 1;
+        const seeded = [];
+
+        for (let dz = -rad; dz <= rad; dz++) {
+            for (let dy = -rad; dy <= rad; dy++) {
+                for (let dx = -rad; dx <= rad; dx++) {
+                    if (dx * dx + dy * dy + dz * dz <= rad * rad + 0.5) {
+                        const nx = cx + dx, ny = cy + dy, nz = cz + dz;
+                        if (nx >= 0 && nx < N && ny >= 0 && ny < N && nz >= 0 && nz < N) {
+                            const id = idxOf(nx, ny, nz);
+                            paintVoxel(id, rgb, 0.92, alpha, 1.0);
+                            seeded.push(id);
+                        }
+                    }
+                }
+            }
+        }
+        return seeded;
+    }
+
+    function spawnBrushEffect(voxelIdx) {
+        const rgb = getCurrentRGB();
+
+        if (activeBrush === 'watercolor') {
+            const seeded = paintSeedCluster(voxelIdx, rgb, 0.72);
+            agents.push({
+                type: 'watercolor',
+                frontier: seeded,
+                visited: new Set(seeded),
+                rgb,
+                life: 3 + brushSize * 2,
+                timer: 0
+            });
+            playChime('drop');
+        } else if (activeBrush === 'mycelium') {
+            paintSeedCluster(voxelIdx, rgb, 0.85);
+            const tips = 3 + brushSize * 2;
+            for (let i = 0; i < tips; i++) {
+                agents.push({
+                    type: 'mycelium',
+                    cur: voxelIdx,
+                    prev: -1,
+                    rgb,
+                    life: 20 + brushSize * 12 + Math.floor(Math.random() * 12),
+                    timer: 0
+                });
+            }
+            playChime('mycelium');
+        } else if (activeBrush === 'ripple') {
+            const seeded = paintSeedCluster(voxelIdx, rgb, 0.68);
+            agents.push({
+                type: 'ripple',
+                frontier: seeded,
+                visited: new Set(seeded),
+                rgb,
+                life: 4 + brushSize * 2,
+                timer: 0
+            });
+            playChime('ripple');
+        } else if (activeBrush === 'spores') {
+            paintSeedCluster(voxelIdx, rgb, 0.82);
+            agents.push({
+                type: 'spores',
+                center: voxelIdx,
+                rgb,
+                maxHops: 3 + brushSize * 2,
+                life: 18 + brushSize * 14,
+                timer: 0
+            });
+            playChime('drop');
+        }
+    }
+
+    function stepAgents(dt) {
+        for (let i = agents.length - 1; i >= 0; i--) {
+            const a = agents[i];
+            a.timer += dt;
+
+            if (a.type === 'watercolor' && a.timer >= 0.07) {
+                a.timer = 0;
+                const nextFrontier = [];
+                const alpha = 0.30 + (a.life / 11) * 0.45;
+                for (const id of a.frontier) {
+                    const nbs = getNeighbors(id);
+                    for (const nb of nbs) {
+                        if (!a.visited.has(nb) && Math.random() < 0.42) {
+                            a.visited.add(nb);
+                            paintVoxel(nb, a.rgb, 0.65, alpha, 0.75);
+                            nextFrontier.push(nb);
+                        }
+                    }
+                }
+                a.frontier = nextFrontier;
+                a.life--;
+                if (a.life <= 0 || a.frontier.length === 0) agents.splice(i, 1);
+            } else if (a.type === 'mycelium' && a.timer >= 0.036) {
+                a.timer = 0;
+                const nbs = getNeighbors(a.cur).filter(n => n !== a.prev);
+                if (nbs.length === 0) { agents.splice(i, 1); continue; }
+
+                const empty = nbs.filter(n => !vActive[n]);
+                const pool = empty.length > 0 && Math.random() < 0.85 ? empty : nbs;
+                const next = pool[Math.floor(Math.random() * pool.length)];
+
+                paintVoxel(next, a.rgb, 0.92, 0.84, 1.0);
+
+                if (a.life > 6 && agents.length < 150 && Math.random() < 0.16) {
+                    const alt = nbs[Math.floor(Math.random() * nbs.length)];
+                    if (alt !== next) {
+                        agents.push({
+                            type: 'mycelium',
+                            cur: alt,
+                            prev: a.cur,
+                            rgb: a.rgb,
+                            life: Math.floor(a.life * 0.65),
+                            timer: 0
+                        });
+                    }
+                }
+
+                a.prev = a.cur;
+                a.cur = next;
+                a.life--;
+                if (a.life <= 0) agents.splice(i, 1);
+            } else if (a.type === 'ripple' && a.timer >= 0.065) {
+                a.timer = 0;
+                const nextFrontier = [];
+                const alpha = 0.24 + (a.life / 12) * 0.42;
+                for (const id of a.frontier) {
+                    const nbs = getNeighbors(id);
+                    for (const nb of nbs) {
+                        if (!a.visited.has(nb) && Math.random() < 0.60) {
+                            a.visited.add(nb);
+                            paintVoxel(nb, a.rgb, 0.62, alpha, 0.95);
+                            nextFrontier.push(nb);
+                        }
+                    }
+                }
+                a.frontier = nextFrontier;
+                a.life--;
+                if (a.life <= 0 || a.frontier.length === 0) agents.splice(i, 1);
+            } else if (a.type === 'spores' && a.timer >= 0.04) {
+                a.timer = 0;
+                let cur = a.center;
+                const hops = 1 + Math.floor(Math.random() * a.maxHops);
+                for (let h = 0; h < hops; h++) {
+                    const nbs = getNeighbors(cur);
+                    cur = nbs[Math.floor(Math.random() * nbs.length)];
+                }
+                paintVoxel(cur, a.rgb, 0.9, 0.82, 1.0);
+                a.life--;
+                if (a.life <= 0) agents.splice(i, 1);
+            }
+        }
+
+        for (let i = 0; i < activeList.length; i++) {
+            const id = activeList[i];
+            vR[id] += (vTR[id] - vR[id]) * 0.18;
+            vG[id] += (vTG[id] - vG[id]) * 0.18;
+            vB[id] += (vTB[id] - vB[id]) * 0.18;
+            vAlpha[id] += (vTAlpha[id] - vAlpha[id]) * 0.18;
+            if (vEnergy[id] > 0) vEnergy[id] = Math.max(0, vEnergy[id] - dt * 1.3);
+        }
+    }
+
+    // =========================================================================
+    // 4. 3D TRANSLUCENT CUBE RENDERER & VOLUMETRIC RAY-PICKING
+    // =========================================================================
+    const canvas = document.getElementById('cubeCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = window.innerWidth, ch = window.innerHeight, dpr = 1;
+
+    let rotX = -0.42;
+    let rotY = 0.62;
+    let velX = 0, velY = 0;
+
+    const holdRot = { up: false, down: false, left: false, right: false };
+
+    const CAM_DIST = 4.6;
+    function getFov() { return Math.min(cw, ch) * 1.12; }
+    function getCenter() { return { x: cw * 0.5, y: ch * 0.44 }; }
+
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+    }
+    window.addEventListener('resize', resize);
+
+    function rotateFwd(x, y, z, cosX, sinX, cosY, sinY) {
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+        return [x1, y2, z2];
+    }
+
+    function rotateInv(x, y, z, cosX, sinX, cosY, sinY) {
+        const y1 = y * cosX + z * sinX;
+        const z1 = -y * sinX + z * cosX;
+        const x2 = x * cosY + z1 * sinY;
+        const z2 = -x * sinY + z1 * cosY;
+        return [x2, y1, z2];
+    }
+
+    function pickInteriorVoxel(mx, my) {
+        const fov = getFov();
+        const ctr = getCenter();
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+        const ux = (mx - ctr.x) / fov;
+        const uy = (my - ctr.y) / fov;
+
+        const [ox, oy, oz] = rotateInv(0, 0, CAM_DIST, cosX, sinX, cosY, sinY);
+        const [px, py, pz] = rotateInv(ux * CAM_DIST, uy * CAM_DIST, 0, cosX, sinX, cosY, sinY);
+        const dx = px - ox, dy = py - oy, dz = pz - oz;
+
+        let tMin = -Infinity, tMax = Infinity;
+        const orig = [ox, oy, oz];
+        const dir  = [dx, dy, dz];
+
+        for (let a = 0; a < 3; a++) {
+            if (Math.abs(dir[a]) < 1e-8) {
+                if (orig[a] < -1 || orig[a] > 1) return null;
+            } else {
+                let t1 = (-1 - orig[a]) / dir[a];
+                let t2 = ( 1 - orig[a]) / dir[a];
+                if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+                tMin = Math.max(tMin, t1);
+                tMax = Math.min(tMax, t2);
+                if (tMin > tMax) return null;
+            }
+        }
+
+        if (tMax < 0) return null;
+        const tHit = tMin + (tMax - tMin) * paintDepth;
+        const lx = ox + dx * tHit;
+        const ly = oy + dy * tHit;
+        const lz = oz + dz * tHit;
+
+        const ix = Math.max(0, Math.min(N - 1, Math.floor((lx + 1) * 0.5 * N)));
+        const iy = Math.max(0, Math.min(N - 1, Math.floor((ly + 1) * 0.5 * N)));
+        const iz = Math.max(0, Math.min(N - 1, Math.floor((lz + 1) * 0.5 * N)));
+
+        return { idx: idxOf(ix, iy, iz), lx, ly, lz };
+    }
+
+    const CUBE_VERTS = [
+        [-1,-1,-1], [ 1,-1,-1], [ 1, 1,-1], [-1, 1,-1],
+        [-1,-1, 1], [ 1,-1, 1], [ 1, 1, 1], [-1, 1, 1]
+    ];
+    const CUBE_EDGES = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+    ];
+
+    let hoverTarget = null;
+    const renderQueue = [];
+
+    function render() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const fov = getFov();
+        const ctr = getCenter();
+
+        // 1. Crisp Translucent Outer Shell
+        const projVerts = CUBE_VERTS.map(v => {
+            const [rx, ry, rz] = rotateFwd(v[0], v[1], v[2], cosX, sinX, cosY, sinY);
+            const p = fov / (CAM_DIST - rz);
+            return [ctr.x + rx * p, ctr.y + ry * p, rz];
+        });
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(180, 220, 255, 0.28)';
+        ctx.lineWidth = 1.4;
+        for (const [a, b] of CUBE_EDGES) {
+            ctx.beginPath();
+            ctx.moveTo(projVerts[a][0], projVerts[a][1]);
+            ctx.lineTo(projVerts[b][0], projVerts[b][1]);
+            ctx.stroke();
+        }
+
+        // Subtle fine matrix ticks along outer shell
+        ctx.fillStyle = 'rgba(180, 220, 255, 0.14)';
+        for (let i = 3; i < N; i += 6) {
+            const t = -1 + i * STEP;
+            const pts = [
+                [t, -1, 1], [t, 1, 1], [t, -1, -1], [t, 1, -1],
+                [-1, t, 1], [1, t, 1], [-1, t, -1], [1, t, -1]
+            ];
+            for (const pt of pts) {
+                const [rx, ry, rz] = rotateFwd(pt[0], pt[1], pt[2], cosX, sinX, cosY, sinY);
+                const p = fov / (CAM_DIST - rz);
+                ctx.fillRect(ctr.x + rx * p - 0.8, ctr.y + ry * p - 0.8, 1.6, 1.6);
+            }
+        }
+        ctx.restore();
+
+        // 2. Project & Depth-Sort Active Voxels
+        renderQueue.length = 0;
+        for (let i = 0; i < activeList.length; i++) {
+            const id = activeList[i];
+            const [rx, ry, rz] = rotateFwd(vX[id], vY[id], vZ[id], cosX, sinX, cosY, sinY);
+            const p = fov / (CAM_DIST - rz);
+            renderQueue.push({
+                id,
+                sx: ctr.x + rx * p,
+                sy: ctr.y + ry * p,
+                rz,
+                size: STEP * p * 0.96
+            });
+        }
+
+        renderQueue.sort((a, b) => a.rz - b.rz);
+
+        // 3. Draw High-Contrast Translucent Matrix Cells
+        for (let i = 0; i < renderQueue.length; i++) {
+            const q = renderQueue[i];
+            const id = q.id;
+            const en = vEnergy[id];
+            const sz = q.size * (1 + en * 0.30);
+            const half = sz * 0.5;
+
+            // Stronger front-to-back depth contrast so 3D layers pop vividly
+            const depthShade = 0.48 + ((q.rz + 1.73) / 3.46) * 0.68;
+            const glowBoost = 1 + en * 0.75;
+            const r = Math.min(255, Math.round(vR[id] * depthShade * glowBoost));
+            const g = Math.min(255, Math.round(vG[id] * depthShade * glowBoost));
+            const b = Math.min(255, Math.round(vB[id] * depthShade * glowBoost));
+            const a = Math.min(0.96, vAlpha[id] + en * 0.25);
+
+            ctx.fillStyle = `rgba(${r},${g},${b},${a.toFixed(2)})`;
+            ctx.fillRect(q.sx - half, q.sy - half, sz, sz);
+
+            if (en > 0.30) {
+                ctx.strokeStyle = `rgba(255,255,255,${(en * 0.65).toFixed(2)})`;
+                ctx.lineWidth = 0.9;
+                ctx.strokeRect(q.sx - half, q.sy - half, sz, sz);
+            }
+        }
+
+        // 4. Floating 3D Brush Target Ring
+        if (hoverTarget && interactMode === 'paint') {
+            const [rx, ry, rz] = rotateFwd(hoverTarget.lx, hoverTarget.ly, hoverTarget.lz, cosX, sinX, cosY, sinY);
+            const p = fov / (CAM_DIST - rz);
+            const sx = ctr.x + rx * p;
+            const sy = ctr.y + ry * p;
+            const r = Math.max(5, STEP * p * (0.55 + (brushSize - 1) * 0.85));
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.6;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#00f0ff';
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    // =========================================================================
+    // 5. POINTER, D-PAD & KEYBOARD INTERACTION
+    // =========================================================================
+    let pointerAction = null;
+    let lastPtr = { x: 0, y: 0 };
+    let lastPaintedId = -1;
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        lastPtr = { x: e.clientX, y: e.clientY };
+
+        const hit = pickInteriorVoxel(e.clientX, e.clientY);
+        hoverTarget = hit;
+
+        if (e.button === 2 || interactMode === 'spin' || !hit) {
+            pointerAction = 'rotate';
+            velX = velY = 0;
+        } else {
+            pointerAction = 'paint';
+            lastPaintedId = hit.idx;
+            spawnBrushEffect(hit.idx);
+        }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        const hit = pickInteriorVoxel(e.clientX, e.clientY);
+        hoverTarget = hit;
+
+        if (!pointerAction) return;
+        const dx = e.clientX - lastPtr.x;
+        const dy = e.clientY - lastPtr.y;
+        lastPtr = { x: e.clientX, y: e.clientY };
+
+        if (pointerAction === 'rotate') {
+            rotY += dx * 0.009;
+            rotX += dy * 0.009;
+            velY = dx * 0.009;
+            velX = dy * 0.009;
+        } else if (pointerAction === 'paint' && hit && hit.idx !== lastPaintedId) {
+            lastPaintedId = hit.idx;
+            spawnBrushEffect(hit.idx);
+        }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+        pointerAction = null;
+        lastPaintedId = -1;
+    });
+
+    canvas.addEventListener('pointerleave', () => { hoverTarget = null; });
+
+    canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const next = Math.max(0.05, Math.min(0.95, paintDepth + (e.deltaY > 0 ? 0.05 : -0.05)));
+        document.getElementById('sl-depth').value = next.toFixed(2);
+        setDepth(next);
+        hoverTarget = pickInteriorVoxel(e.clientX, e.clientY);
+    }, { passive: false });
+
+    function bindRotBtn(id, dirKey) {
+        const el = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); holdRot[dirKey] = true; };
+        const stop  = () => { holdRot[dirKey] = false; };
+        el.addEventListener('pointerdown', start);
+        el.addEventListener('pointerup', stop);
+        el.addEventListener('pointerleave', stop);
+        el.addEventListener('pointercancel', stop);
+    }
+    bindRotBtn('rot-up', 'up');
+    bindRotBtn('rot-down', 'down');
+    bindRotBtn('rot-left', 'left');
+    bindRotBtn('rot-right', 'right');
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') holdRot.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') holdRot.down = true;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') holdRot.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') holdRot.right = true;
+    });
+    window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') holdRot.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') holdRot.down = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') holdRot.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') holdRot.right = false;
+    });
+
+    // =========================================================================
+    // 6. UI CONTROLS & MAIN LOOP
+    // =========================================================================
+    function initPalette() {
+        const row = document.getElementById('palette-row');
+        PALETTE.forEach((p, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'swatch' + (idx === 0 ? ' active' : '');
+            btn.style.background = `rgb(${p.rgb[0]},${p.rgb[1]},${p.rgb[2]})`;
+            btn.title = p.name;
+            btn.onclick = () => selectColor(idx, btn);
+            row.appendChild(btn);
+        });
+        const rb = document.createElement('button');
+        rb.className = 'swatch rainbow';
+        rb.title = 'Vivid Rainbow';
+        rb.onclick = () => selectColor(-1, rb);
+        row.appendChild(rb);
+    }
+
+    function selectColor(idx, el) {
+        activeColorIdx = idx;
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function setBrush(b) {
+        activeBrush = b;
+        document.querySelectorAll('.brush-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(`br-${b}`).classList.add('active');
+    }
+
+    function setBrushSize(val) {
+        brushSize = parseInt(val);
+        document.getElementById('val-size').innerText = SIZE_LABELS[brushSize];
+    }
+
+    function setDepth(val) {
+        paintDepth = parseFloat(val);
+        const pct = Math.round(paintDepth * 100);
+        const tag = pct < 25 ? 'Front' : (pct > 75 ? 'Back' : 'Core');
+        document.getElementById('val-depth').innerText = `${tag} ${pct}%`;
+    }
+
+    function resetView() {
+        rotX = -0.42;
+        rotY = 0.62;
+        velX = velY = 0;
+    }
+
+    function toggleInteractMode() {
+        interactMode = interactMode === 'paint' ? 'spin' : 'paint';
+        const btn = document.getElementById('btn-mode');
+        btn.innerText = interactMode === 'paint' ? '🎨 Paint' : '🔄 Spin';
+        canvas.style.cursor = interactMode === 'paint' ? 'crosshair' : 'grab';
+    }
+
+    function toggleAutoSpin() {
+        autoSpin = !autoSpin;
+        document.getElementById('btn-spin').classList.toggle('active', autoSpin);
+    }
+
+    function toggleSound() {
+        soundOn = !soundOn;
+        const btn = document.getElementById('btn-sound');
+        btn.classList.toggle('active', soundOn);
+        btn.innerText = soundOn ? '🔊 Sound' : '🔇 Muted';
+    }
+
+    function rinseCube() {
+        agents = [];
+        vActive.fill(0);
+        vAlpha.fill(0);
+        vTAlpha.fill(0);
+        vEnergy.fill(0);
+        activeList.length = 0;
+        playChime('ripple');
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const rotSpeed = 1.65;
+        let manualRot = false;
+        if (holdRot.left)  { rotY -= rotSpeed * dt; manualRot = true; }
+        if (holdRot.right) { rotY += rotSpeed * dt; manualRot = true; }
+        if (holdRot.up)    { rotX -= rotSpeed * dt; manualRot = true; }
+        if (holdRot.down)  { rotX += rotSpeed * dt; manualRot = true; }
+
+        if (pointerAction !== 'rotate' && !manualRot) {
+            if (autoSpin) {
+                rotY += dt * 0.25;
+                rotX += Math.sin(now * 0.0004) * dt * 0.07;
+            } else {
+                rotY += velY;
+                rotX += velX;
+                velX *= 0.94;
+                velY *= 0.94;
+            }
+        }
+
+        stepAgents(dt);
+        render();
+        requestAnimationFrame(loop);
+    }
+
+    // --- BOOT ---
+    initPalette();
+    resize();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

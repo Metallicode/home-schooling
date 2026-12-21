@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Meadow Breeze — Coop, Mice & Power Wash</title>
+    <style>
+        :root {
+            --bg: #141824;
+            --panel: #1e2538;
+            --border: #4a5a7a;
+            --text: #f8fafc;
+            --pink: #ff6b9d;
+            --yellow: #ffd93d;
+            --green: #6bcb77;
+            --cyan: #4dd0e1;
+            --orange: #ff9f43;
+            --blue: #38bdf8;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- RETRO TOP HUD --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 14px;
+            background: var(--panel);
+            border-bottom: 3px solid var(--border);
+            gap: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--yellow);
+            text-shadow: 2px 2px 0 #000;
+            letter-spacing: 1px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 900;
+            flex-wrap: wrap;
+        }
+        .stat-pill {
+            background: #101420;
+            border: 2px solid var(--border);
+            padding: 3px 9px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 2px 2px 0 #000;
+        }
+        .stat-pill.time    { color: var(--yellow); min-width: 145px; justify-content: center; }
+        .stat-pill.hearts  { color: var(--pink); }
+        .stat-pill.flowers { color: var(--green); }
+        .stat-pill.chicks  { color: var(--orange); }
+        .stat-pill.mice    { color: #cbd5e1; display: none; border-color: #ef4444; }
+        .stat-pill.wind    { color: var(--cyan); min-width: 105px; justify-content: center; }
+
+        /* --- MAIN GAME VIEW --- */
+        .game-shell {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0d111a;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        #pixelCanvas {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            display: block;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .wind-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            width: 56px;
+            height: 116px;
+            background: rgba(30, 37, 56, 0.86);
+            color: var(--cyan);
+            border: 3px solid var(--cyan);
+            box-shadow: 4px 4px 0 #000;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.08s, background 0.1s;
+            touch-action: none;
+        }
+        .wind-btn.left { left: 10px; }
+        .wind-btn.right { right: 10px; }
+        .wind-btn .arrow { font-size: 22px; line-height: 1; }
+        .wind-btn:hover { background: rgba(77, 208, 225, 0.22); color: #fff; }
+        .wind-btn:active, .wind-btn.pressed {
+            transform: translateY(-50%) scale(0.94);
+            background: var(--cyan);
+            color: #0d111a;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        /* --- BOTTOM TOOL BAR --- */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+            background: var(--panel);
+            border-top: 3px solid var(--border);
+            gap: 7px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .tool-btn {
+            background: #101420;
+            color: var(--text);
+            border: 2px solid var(--border);
+            padding: 7px 10px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 3px 3px 0 #000;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: transform 0.08s;
+        }
+        .tool-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+        .tool-btn.active       { background: var(--green);  color: #0b1a0e; border-color: #fff; }
+        .tool-btn.house-active { background: var(--yellow); color: #1f1704; border-color: #fff; }
+        .tool-btn.feed-active  { background: var(--orange); color: #1f1004; border-color: #fff; }
+        .tool-btn.clean-active { background: var(--cyan);   color: #061b20; border-color: #fff; }
+        .tool-btn.wash-active  { background: var(--blue);   color: #051624; border-color: #fff; }
+        .tool-btn.gift-active  { background: var(--pink);   color: #2a0614; border-color: #fff; }
+        .tool-btn.coop-closed  { background: #4c1d95; color: #e9d5ff; border-color: #c084fc; }
+        .tool-btn.coop-open    { background: #14532d; color: #bbf7d0; border-color: #4ade80; }
+        .tool-btn.hatch-btn    { background: #3b2608; color: var(--yellow); border-color: var(--yellow); }
+
+        .home-btn {
+            text-decoration: none;
+            font-size: 16px;
+            background: #101420;
+            border: 2px solid var(--border);
+            padding: 2px 7px;
+            box-shadow: 2px 2px 0 #000;
+            margin-right: 6px;
+        }
+        .home-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+
+        /* --- TOAST MESSAGES --- */
+        .toast {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translate(-50%, -20px);
+            z-index: 20;
+            background: rgba(16, 20, 32, 0.94);
+            border: 3px solid var(--yellow);
+            box-shadow: 4px 4px 0 #000;
+            color: var(--text);
+            font-size: 15px;
+            font-weight: 900;
+            padding: 8px 14px;
+            max-width: 82%;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        @media (max-width: 640px) {
+            .wind-btn { width: 44px; height: 92px; font-size: 10px; }
+            .tool-btn { padding: 6px 8px; font-size: 11px; }
+            .toast { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand"><a class="home-btn" href="index.html" title="Back to Home">🏠</a>🌼 MEADOW BREEZE</div>
+        <div class="stats">
+            <div class="stat-pill time" id="st-time">DAY 1 • ☀ SUNNY</div>
+            <div class="stat-pill hearts">♥ <span id="st-hearts">0</span></div>
+            <div class="stat-pill flowers">✿ <span id="st-flowers">0</span></div>
+            <div class="stat-pill chicks">🐔 <span id="st-chicks">3</span></div>
+            <div class="stat-pill mice" id="st-mice-pill">🐭 <span id="st-mice">0</span></div>
+            <div class="stat-pill wind" id="st-wind">WIND: CALM</div>
+        </div>
+    </header>
+
+    <main class="game-shell">
+        <div class="toast" id="toast"></div>
+        <button class="wind-btn left" id="btn-wind-l" aria-label="Blow Wind Left">
+            <span class="arrow">◀</span>
+            <span>WIND</span>
+        </button>
+
+        <canvas id="pixelCanvas" width="320" height="190"></canvas>
+
+        <button class="wind-btn right" id="btn-wind-r" aria-label="Blow Wind Right">
+            <span class="arrow">▶</span>
+            <span>WIND</span>
+        </button>
+    </main>
+
+    <footer class="toolbar">
+        <button class="tool-btn active" id="tool-plant" onclick="setTool('plant')">🌱 Plant</button>
+        <button class="tool-btn" id="tool-house" onclick="setTool('house')">🏠 House</button>
+        <button class="tool-btn" id="tool-feed" onclick="setTool('feed')">🌾 Feed</button>
+        <button class="tool-btn" id="tool-clean" onclick="setTool('clean')">🧹 Clean</button>
+        <button class="tool-btn" id="tool-wash" onclick="setTool('wash')">💦 Power Wash</button>
+        <button class="tool-btn" id="tool-gift" onclick="setTool('gift')">🏡 Give Away</button>
+        <button class="tool-btn hatch-btn" onclick="hatchChicken()">🥚 +Chick</button>
+        <button class="tool-btn coop-open" id="btn-coop" onclick="toggleCoop()">🚪 Coop: OPEN</button>
+        <button class="tool-btn" id="btn-sound" onclick="toggleSound()">🔊 Sound</button>
+    </footer>
+
+<script>
+    // =========================================================================
+    // 1. RETRO PIXEL CANVAS (320 × 190)
+    // =========================================================================
+    const W = 320;
+    const H = 190;
+    const GROUND_Y = 156;
+    const COOP_X = 32;
+
+    const canvas = document.getElementById('pixelCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    // =========================================================================
+    // 2. 8-BIT CHIPTUNE AUDIO
+    // =========================================================================
+    let audioCtx = null;
+    let soundOn = true;
+    let lastWashSfx = 0;
+
+    function playChip(type) {
+        if (!soundOn) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.connect(g); g.connect(audioCtx.destination);
+
+            if (type === 'heart') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(523.25, t);
+                osc.frequency.setValueAtTime(659.25, t + 0.06);
+                osc.frequency.setValueAtTime(783.99, t + 0.12);
+                g.gain.setValueAtTime(0.055, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                osc.start(t); osc.stop(t + 0.25);
+            } else if (type === 'plant') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(260, t);
+                osc.frequency.exponentialRampToValueAtTime(440, t + 0.09);
+                g.gain.setValueAtTime(0.08, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+                osc.start(t); osc.stop(t + 0.12);
+            } else if (type === 'hatch') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(580, t);
+                osc.frequency.setValueAtTime(780, t + 0.05);
+                osc.frequency.setValueAtTime(980, t + 0.10);
+                g.gain.setValueAtTime(0.055, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                osc.start(t); osc.stop(t + 0.19);
+            } else if (type === 'house' || type === 'coop') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(220, t);
+                osc.frequency.setValueAtTime(330, t + 0.05);
+                g.gain.setValueAtTime(0.055, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+                osc.start(t); osc.stop(t + 0.15);
+            } else if (type === 'cluck') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(620, t);
+                osc.frequency.exponentialRampToValueAtTime(380, t + 0.06);
+                g.gain.setValueAtTime(0.06, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+                osc.start(t); osc.stop(t + 0.08);
+            } else if (type === 'squeak') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1150, t);
+                osc.frequency.exponentialRampToValueAtTime(1650, t + 0.05);
+                g.gain.setValueAtTime(0.045, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+                osc.start(t); osc.stop(t + 0.08);
+            } else if (type === 'clean' || type === 'sparkle') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(700, t);
+                osc.frequency.exponentialRampToValueAtTime(1250, t + 0.1);
+                g.gain.setValueAtTime(0.06, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+                osc.start(t); osc.stop(t + 0.13);
+            } else if (type === 'wash') {
+                const now = performance.now();
+                if (now - lastWashSfx < 90) return;
+                lastWashSfx = now;
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(240 + Math.random() * 140, t);
+                g.gain.setValueAtTime(0.025, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+                osc.start(t); osc.stop(t + 0.08);
+            } else if (type === 'fox') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, t);
+                osc.frequency.exponentialRampToValueAtTime(85, t + 0.22);
+                g.gain.setValueAtTime(0.08, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+                osc.start(t); osc.stop(t + 0.25);
+            } else if (type === 'fanfare') {
+                osc.type = 'square';
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => osc.frequency.setValueAtTime(f, t + i * 0.09));
+                g.gain.setValueAtTime(0.05, t);
+                g.gain.setValueAtTime(0.05, t + 0.3);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+                osc.start(t); osc.stop(t + 0.56);
+            } else if (type === 'egg') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(880, t);
+                osc.frequency.setValueAtTime(1175, t + 0.07);
+                g.gain.setValueAtTime(0.07, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                osc.start(t); osc.stop(t + 0.17);
+            } else if (type === 'bonk') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, t);
+                osc.frequency.exponentialRampToValueAtTime(150, t + 0.08);
+                g.gain.setValueAtTime(0.08, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                osc.start(t); osc.stop(t + 0.11);
+            }
+        } catch (e) {}
+    }
+
+    function toggleSound() {
+        soundOn = !soundOn;
+        document.getElementById('btn-sound').innerText = soundOn ? '🔊 Sound' : '🔇 Muted';
+    }
+
+    // =========================================================================
+    // 3. DAY/NIGHT, WEATHER, COOP DIRT & GAME STATE
+    // =========================================================================
+    const DAY_CYCLE_SEC = 56;
+    let dayNumber = 1;
+    let dayProgress = 0.08;
+    let weather = 'sunny'; // 'sunny' | 'rainy'
+
+    // Coop dirtiness (gets muddy every 3-4 rainy days)
+    let rainyDaysSinceWash = 0;
+    let nextMudThreshold = 3; // 3 or 4 rainy days
+    let coopDirt = 0;         // 0..100
+
+    let activeTool = 'plant'; // 'plant' | 'house' | 'feed' | 'clean' | 'wash'
+    let coopOpen = true;
+    let heartCount = 0;
+    let wind = 0;
+    let windHold = 0;
+    let simTime = 0;
+
+    // Power wash hold state
+    let isWashing = false;
+    let washTarget = { x: COOP_X, y: GROUND_Y - 14 };
+
+    const FLOWER_COLORS = [
+        ['#ff5c8a', '#ff9ebb'],
+        ['#ffd93d', '#fff3a1'],
+        ['#c084fc', '#e9d5ff'],
+        ['#ff8a4c', '#ffd0b0'],
+        ['#4dd0e1', '#b2ebf2']
+    ];
+
+    let flowers = [];
+    let pollinators = [];
+    let chickens = [];
+    let mice = [];
+    let mouseSpawnTimer = 5;
+    let seeds = [];
+    let poops = [];
+    let hearts = [];
+    let particles = [];
+    let windStreaks = [];
+    let raindrops = [];
+    let stars = Array.from({ length: 28 }, () => ({
+        x: Math.floor(Math.random() * W),
+        y: Math.floor(Math.random() * 95),
+        twinkle: Math.random() * Math.PI * 2
+    }));
+    let clouds = [
+        { x: 35, y: 24, w: 34 },
+        { x: 140, y: 16, w: 46 },
+        { x: 245, y: 30, w: 30 }
+    ];
+    let fox = null;
+    let foxSpawnedTonight = false;
+    let foxScaredChickTonight = false;
+    let wasNight = false;
+    let rainbowTimer = 0;
+    let eggs = [];
+
+    const EGG_HATCH_SEC = 40;
+    const MAX_CHICKENS = 8;
+
+    // Heart milestones — little titles kids can earn
+    const MILESTONES = [
+        [10,   '🌱 Little Gardener'],
+        [25,   '🐝 Bee Buddy'],
+        [50,   '🐔 Chicken Friend'],
+        [100,  '🌼 Meadow Helper'],
+        [200,  '🌈 Rainbow Keeper'],
+        [400,  '⭐ Meadow Star'],
+        [700,  '👑 Meadow Royalty'],
+        [1000, '🏆 Meadow Legend']
+    ];
+    let milestoneIdx = 0;
+
+    // --- Friendly pop-up messages ---
+    const toastQueue = [];
+    let toastBusy = false;
+    const hintsShown = {};
+    function toast(msg, color = '#ffd93d', ms = 2800) {
+        toastQueue.push({ msg, color, ms });
+        if (!toastBusy) nextToast();
+    }
+    function nextToast() {
+        const item = toastQueue.shift();
+        const el = document.getElementById('toast');
+        if (!item) { toastBusy = false; return; }
+        toastBusy = true;
+        el.innerText = item.msg;
+        el.style.borderColor = item.color;
+        el.classList.add('show');
+        setTimeout(() => {
+            el.classList.remove('show');
+            setTimeout(nextToast, 300);
+        }, item.ms);
+    }
+    function hintOnce(key, msg, color) {
+        if (hintsShown[key]) return;
+        hintsShown[key] = true;
+        toast(msg, color, 3600);
+    }
+
+    function addHearts(n, x, y) {
+        heartCount += n;
+        for (let i = 0; i < Math.min(n, 4); i++) spawnHeart(x + (Math.random() - 0.5) * 8, y);
+        while (milestoneIdx < MILESTONES.length && heartCount >= MILESTONES[milestoneIdx][0]) {
+            const [num, title] = MILESTONES[milestoneIdx];
+            toast(`${num} hearts! You are a ${title}!`, '#ff6b9d', 3400);
+            playChip('fanfare');
+            for (let i = 0; i < 5; i++) {
+                const pal = FLOWER_COLORS[i % FLOWER_COLORS.length];
+                spawnParticles(40 + Math.random() * (W - 80), 30 + Math.random() * 40, pal[0], 8);
+            }
+            milestoneIdx++;
+        }
+        updateHUD();
+    }
+
+    // Only touch the DOM when text actually changes
+    const textCache = {};
+    function setText(id, text, color) {
+        if (textCache[id] === text) return;
+        textCache[id] = text;
+        const el = document.getElementById(id);
+        el.innerText = text;
+        if (color) el.style.color = color;
+    }
+
+    function isNight() { return dayProgress >= 0.68 && dayProgress < 0.94; }
+    function isDusk()  { return dayProgress >= 0.58 && dayProgress < 0.68; }
+    function isDawn()  { return dayProgress >= 0.94 || dayProgress < 0.05; }
+
+    // =========================================================================
+    // 4. ENTITY FACTORIES & ACTIONS
+    // =========================================================================
+    function plantFlower(x) {
+        x = Math.max(66, Math.min(W - 22, Math.round(x)));
+        for (const f of flowers) {
+            if (Math.abs(f.x - x) < 16) return false;
+        }
+        const pal = FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)];
+        flowers.push({
+            x, y: GROUND_Y,
+            height: 22 + Math.floor(Math.random() * 14),
+            age: 0, maxAge: 62 + Math.random() * 24,
+            sway: 0, swayVel: 0,
+            headX: x, headY: GROUND_Y - 24,
+            color: pal[0], light: pal[1],
+            hasHouse: false, catchCd: 0, pollCount: 0
+        });
+        spawnParticles(x, GROUND_Y, '#6bcb77', 6);
+        playChip('plant');
+        updateHUD();
+        return true;
+    }
+
+    function buildHouseAt(x) {
+        let best = null, bestD = 24;
+        for (const f of flowers) {
+            const d = Math.abs(f.x - x);
+            if (!f.hasHouse && d < bestD) { bestD = d; best = f; }
+        }
+        if (best) {
+            best.hasHouse = true;
+            spawnParticles(best.x, GROUND_Y - 12, '#ffd93d', 10);
+            playChip('house');
+            return true;
+        }
+        return false;
+    }
+
+    function scatterSeeds(x) {
+        x = Math.max(56, Math.min(W - 18, Math.round(x)));
+        for (let i = 0; i < 3; i++) {
+            if (seeds.length >= 24) break;
+            seeds.push({ x: x + (Math.random() - 0.5) * 14, y: GROUND_Y - 1 });
+        }
+        playChip('plant');
+    }
+
+    function cleanAt(x) {
+        let didAction = false;
+        // Sweep poop
+        for (let i = poops.length - 1; i >= 0; i--) {
+            if (Math.abs(poops[i].x - x) < 24) {
+                spawnParticles(poops[i].x, GROUND_Y - 3, '#4dd0e1', 7);
+                poops.splice(i, 1);
+                didAction = true;
+            }
+        }
+        // Shoo nearby mice!
+        for (const m of mice) {
+            if (Math.abs(m.x - x) < 26) {
+                m.fleeing = true;
+                m.dir = m.x < W / 2 ? -1 : 1;
+                playChip('squeak');
+                didAction = true;
+            }
+        }
+        if (didAction) playChip('clean');
+    }
+
+    function spawnChicken(x, inside = false) {
+        chickens.push({
+            x, y: GROUND_Y,
+            dir: Math.random() > 0.5 ? 1 : -1,
+            speed: 14 + Math.random() * 6,
+            insideCoop: inside,
+            hunger: 20 + Math.random() * 20,
+            stepPhase: Math.random() * 6,
+            poopTimer: 12 + Math.random() * 12,
+            peckTimer: 0,
+            eggTimer: 14 + Math.random() * 14,
+            hop: 0, petCd: 0,
+            fleeing: false, away: false,
+            color: Math.random() > 0.35 ? '#ffffff' : '#f5d0a9'
+        });
+    }
+
+    function petChicken(ch) {
+        ch.hop = 0.35;
+        playChip('cluck');
+        if (ch.petCd > 0) return;
+        ch.petCd = 2.5;
+        addHearts(1, ch.x, GROUND_Y - 16);
+    }
+
+    function giftChicken(ch) {
+        const staying = chickens.filter(c => !c.leaving).length;
+        if (staying <= 1) {
+            playChip('bonk');
+            toast('🐔 Keep at least one chicken — it would be lonely!', '#ff9f43');
+            return;
+        }
+        ch.leaving = true;
+        ch.dir = 1;
+        spawnParticles(ch.x, GROUND_Y - 14, '#ff6b9d', 10);
+        playChip('heart');
+        toast('🏡 Bye bye! Off to a friend\'s farm 💕 +3 ♥', '#ff6b9d');
+        addHearts(3, ch.x, GROUND_Y - 18);
+    }
+
+    function collectEgg(egg) {
+        eggs = eggs.filter(e => e !== egg);
+        if (egg.golden) {
+            spawnParticles(egg.x, GROUND_Y - 4, '#ffd93d', 16);
+            playChip('fanfare');
+            toast('✨ A GOLDEN EGG! +10 ♥', '#ffd93d');
+            addHearts(10, egg.x, GROUND_Y - 10);
+        } else {
+            spawnParticles(egg.x, GROUND_Y - 4, '#ffffff', 8);
+            playChip('egg');
+            addHearts(3, egg.x, GROUND_Y - 10);
+        }
+    }
+
+    function shooFox() {
+        fox.state = 'leave';
+        fox.dir = 1;
+        fox.speed = 75;
+        spawnParticles(fox.x, GROUND_Y - 10, '#ffd93d', 10);
+        playChip('bonk');
+        toast('🦊 Shoo! The fox ran away! +2 ♥', '#ff9f43');
+        addHearts(2, fox.x, GROUND_Y - 20);
+    }
+
+    function hatchChicken() {
+        if (chickens.length >= MAX_CHICKENS) {
+            playChip('bonk');
+            return;
+        }
+        const spawnX = coopOpen ? COOP_X + 18 + Math.random() * 16 : COOP_X;
+        spawnChicken(spawnX, !coopOpen);
+        spawnParticles(spawnX, GROUND_Y - 8, '#fef08a', 9);
+        playChip('hatch');
+        updateHUD();
+    }
+
+    function spawnMouse() {
+        const fromLeft = Math.random() > 0.5;
+        mice.push({
+            x: fromLeft ? -8 : W + 8,
+            y: GROUND_Y,
+            dir: fromLeft ? 1 : -1,
+            speed: 30 + Math.random() * 12,
+            fleeing: false,
+            stepPhase: Math.random() * 6
+        });
+        playChip('squeak');
+        hintOnce('mice', '🐭 Mice came for the poop! Use 🧹 Clean to sweep it up', '#ef4444');
+        updateHUD();
+    }
+
+    function spawnPollinator(kind) {
+        const fromLeft = Math.random() > 0.5;
+        pollinators.push({
+            kind,
+            color: FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)][0],
+            x: fromLeft ? -8 : W + 8,
+            y: 55 + Math.random() * 72,
+            vx: (fromLeft ? 1 : -1) * (kind !== 'bee' ? (16 + Math.random() * 14) : (24 + Math.random() * 18)),
+            baseY: 55 + Math.random() * 72,
+            phase: Math.random() * Math.PI * 2,
+            pollinatedCd: 0
+        });
+    }
+
+    function spawnHeart(x, y) {
+        hearts.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -22 - Math.random() * 10,
+            phase: Math.random() * Math.PI * 2,
+            life: 2.8
+        });
+    }
+
+    function spawnParticles(x, y, color, count = 6) {
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 44,
+                vy: -15 - Math.random() * 36,
+                color,
+                life: 0.55 + Math.random() * 0.4
+            });
+        }
+    }
+
+    function spawnFox() {
+        fox = {
+            x: W + 20, y: GROUND_Y,
+            dir: -1, speed: 25,
+            state: 'prowl', timer: 0, stepPhase: 0
+        };
+    }
+
+    // =========================================================================
+    // 5. SIMULATION UPDATE
+    // =========================================================================
+    function update(dt) {
+        simTime += dt;
+
+        // --- DAY/NIGHT & WEATHER ---
+        dayProgress += dt / DAY_CYCLE_SEC;
+        if (dayProgress >= 1.0) {
+            dayProgress -= 1.0;
+            dayNumber++;
+            foxSpawnedTonight = false;
+            const wasRainy = weather === 'rainy';
+            weather = Math.random() < 0.62 ? 'sunny' : 'rainy';
+            if (wasRainy && weather === 'sunny') {
+                rainbowTimer = 24;
+                toast('🌈 The rain stopped — look, a rainbow!', '#c084fc');
+            }
+
+            // Track rainy days: every 3-4 rainy days, the coop gets muddy!
+            if (weather === 'rainy') {
+                rainyDaysSinceWash++;
+                if (rainyDaysSinceWash >= nextMudThreshold) {
+                    coopDirt = 100;
+                    rainyDaysSinceWash = 0;
+                    nextMudThreshold = Math.random() < 0.5 ? 3 : 4;
+                    toast('🟫 The coop is all muddy! Use 💦 Power Wash on it', '#a16207', 3600);
+                } else {
+                    // Slight gradual mud buildup on rainy days
+                    coopDirt = Math.min(100, coopDirt + 20);
+                }
+            }
+        }
+
+        rainbowTimer = Math.max(0, rainbowTimer - dt);
+
+        if (isNight()) setText('st-time', `DAY ${dayNumber} • 🌙 NIGHT`, '#c084fc');
+        else if (isDusk()) setText('st-time', `DAY ${dayNumber} • 🌇 DUSK`, '#ff9f43');
+        else if (weather === 'rainy') setText('st-time', `DAY ${dayNumber} • 🌧 RAINY`, '#7dd3fc');
+        else setText('st-time', `DAY ${dayNumber} • ☀ SUNNY`, '#ffd93d');
+
+        // Warn at dusk if chickens are still outside
+        if (isDusk() && coopOpen && chickens.some(c => !c.insideCoop && !c.away)) {
+            hintOnce('dusk' + dayNumber, '🌙 Night is coming! Tap the coop to close it — a fox is about!', '#c084fc');
+        }
+
+        // --- MORNING: runaway chickens come home, reward a safe night ---
+        const nightNow0 = isNight();
+        if (wasNight && !nightNow0) {
+            const returning = chickens.filter(c => c.away);
+            for (const c of returning) {
+                c.away = false; c.fleeing = false; c.insideCoop = false;
+                c.x = W + 6 + Math.random() * 20; c.dir = -1;
+            }
+            if (returning.length) {
+                toast(`☀ Good morning! ${returning.length === 1 ? 'Your chicken' : 'Your chickens'} came home 🐔`, '#ffd93d');
+            } else if (foxSpawnedTonight && !foxScaredChickTonight && chickens.length > 0) {
+                toast('☀ Everyone stayed safe all night! +5 ♥', '#6bcb77');
+                addHearts(5, COOP_X, GROUND_Y - 36);
+            }
+            foxScaredChickTonight = false;
+        }
+        wasNight = nightNow0;
+
+        // --- POWER WASH SPRAYER ---
+        if (isWashing && activeTool === 'wash') {
+            playChip('wash');
+            // Water jet particles
+            for (let k = 0; k < 2; k++) {
+                particles.push({
+                    x: washTarget.x + (Math.random() - 0.5) * 14,
+                    y: washTarget.y + (Math.random() - 0.5) * 12,
+                    vx: (Math.random() - 0.5) * 55,
+                    vy: -20 - Math.random() * 35,
+                    color: Math.random() > 0.35 ? '#7dd3fc' : '#ffffff',
+                    life: 0.32
+                });
+            }
+
+            // Scrub coop if spraying over it!
+            if (coopDirt > 0 && washTarget.x >= COOP_X - 24 && washTarget.x <= COOP_X + 24 && washTarget.y >= GROUND_Y - 38) {
+                coopDirt = Math.max(0, coopDirt - dt * 55);
+                if (coopDirt === 0) {
+                    rainyDaysSinceWash = 0;
+                    spawnParticles(COOP_X, GROUND_Y - 18, '#fef08a', 14);
+                    playChip('sparkle');
+                }
+            }
+
+            // Power wash also blasts poop & chases away mice!
+            for (let i = poops.length - 1; i >= 0; i--) {
+                if (Math.abs(poops[i].x - washTarget.x) < 18 && washTarget.y > GROUND_Y - 22) {
+                    poops.splice(i, 1);
+                }
+            }
+            for (const m of mice) {
+                if (Math.abs(m.x - washTarget.x) < 24 && washTarget.y > GROUND_Y - 24) {
+                    m.fleeing = true;
+                    m.dir = m.x < W / 2 ? -1 : 1;
+                }
+            }
+        }
+
+        // --- WIND ---
+        if (windHold !== 0) wind += windHold * dt * 1.9;
+        else {
+            wind *= Math.pow(0.45, dt);
+            if (Math.abs(wind) < 0.02) wind = 0;
+        }
+        wind = Math.max(-1, Math.min(1, wind));
+
+        if (Math.abs(wind) < 0.12) setText('st-wind', 'WIND: CALM');
+        else if (wind < 0) setText('st-wind', `WIND: ◀ ${Math.round(Math.abs(wind) * 100)}%`);
+        else setText('st-wind', `WIND: ▶ ${Math.round(wind * 100)}%`);
+
+        for (const c of clouds) {
+            c.x += (4 + wind * 26) * dt;
+            if (c.x > W + 30) c.x = -c.w - 10;
+            if (c.x < -c.w - 20) c.x = W + 20;
+        }
+
+        if (weather === 'rainy' && !isNight()) {
+            for (let k = 0; k < 2; k++) raindrops.push({ x: Math.random() * (W + 40) - 20, y: -4 });
+        }
+        for (let i = raindrops.length - 1; i >= 0; i--) {
+            const rd = raindrops[i];
+            rd.x += wind * 55 * dt; rd.y += 145 * dt;
+            if (rd.y >= GROUND_Y) raindrops.splice(i, 1);
+        }
+
+        if (Math.abs(wind) > 0.15 && Math.random() < Math.abs(wind) * 0.45) {
+            windStreaks.push({
+                x: wind > 0 ? -16 : W + 16,
+                y: 25 + Math.random() * (GROUND_Y - 35),
+                len: 10 + Math.random() * 14, life: 1.0
+            });
+        }
+        for (let i = windStreaks.length - 1; i >= 0; i--) {
+            const ws = windStreaks[i];
+            ws.x += wind * 140 * dt; ws.life -= dt * 0.9;
+            if (ws.life <= 0 || ws.x < -30 || ws.x > W + 30) windStreaks.splice(i, 1);
+        }
+
+        // --- POLLINATORS ---
+        const nightNow = isNight();
+        const desiredKind = nightNow ? 'moth' : 'bee';
+        const maxPop = nightNow ? 4 : (weather === 'rainy' ? 2 : 7);
+        if (pollinators.filter(p => p.kind === desiredKind).length < maxPop && Math.random() < dt * (weather === 'sunny' ? 1.4 : 0.7)) {
+            spawnPollinator(desiredKind);
+        }
+        // Butterflies visit on sunny days
+        if (!nightNow && weather === 'sunny' &&
+            pollinators.filter(p => p.kind === 'butterfly').length < 2 && Math.random() < dt * 0.12) {
+            spawnPollinator('butterfly');
+        }
+        for (let i = pollinators.length - 1; i >= 0; i--) {
+            const b = pollinators[i];
+            b.phase += dt * (b.kind === 'bee' ? 7.5 : 4.5);
+            b.pollinatedCd = Math.max(0, b.pollinatedCd - dt);
+            const outOfTime = nightNow ? b.kind !== 'moth' : b.kind === 'moth';
+            const speedBoost = outOfTime ? 2.2 : 1.0;
+            b.x += (b.vx * speedBoost + wind * 14) * dt;
+            b.y = b.baseY + Math.sin(b.phase) * 10;
+            if (b.x < -24 || b.x > W + 24) pollinators.splice(i, 1);
+        }
+
+        // --- FLOWERS ---
+        for (let i = flowers.length - 1; i >= 0; i--) {
+            const f = flowers[i];
+            f.age += dt * (weather === 'rainy' ? 0.75 : 1.0);
+            f.catchCd = Math.max(0, f.catchCd - dt);
+
+            const growth = Math.min(1, f.age / 2.2);
+            const curH = f.height * (0.25 + 0.75 * growth);
+            const targetSway = wind * (f.hasHouse ? 10 : 28) + Math.sin(simTime * 2.2 + f.x) * 2;
+            f.swayVel += (targetSway - f.sway) * 14 * dt;
+            f.swayVel *= Math.pow(0.08, dt);
+            f.sway += f.swayVel * dt;
+
+            f.headX = f.x + f.sway;
+            const droop = (f.age / f.maxAge > 0.78) ? 5 : 0;
+            f.headY = f.y - curH + Math.abs(f.sway) * 0.22 + droop;
+
+            if (growth > 0.7 && f.catchCd <= 0) {
+                for (const b of pollinators) {
+                    if (b.pollinatedCd > 0) continue;
+                    if (Math.hypot(b.x - f.headX, b.y - f.headY) < 12) {
+                        b.pollinatedCd = 1.4;
+                        f.catchCd = 0.9;
+                        f.age = Math.max(3, f.age - 4);
+                        f.pollCount++;
+                        spawnParticles(f.headX, f.headY, '#ff6b9d', 6);
+                        playChip('heart');
+                        addHearts(b.kind === 'butterfly' ? 2 : 1, f.headX, f.headY - 6);
+                        break;
+                    }
+                }
+            }
+
+            if (f.age >= f.maxAge) {
+                spawnParticles(f.headX, f.headY, '#94a3b8', 7);
+                flowers.splice(i, 1);
+                // Well-pollinated flowers drop a seed and a new sprout grows!
+                if (f.pollCount >= 3 && Math.random() < 0.75) {
+                    if (plantFlower(f.x + (Math.random() - 0.5) * 10) && f.hasHouse) {
+                        flowers[flowers.length - 1].hasHouse = true;
+                    }
+                }
+                updateHUD();
+            }
+        }
+
+        // --- CHICKENS ---
+        for (const ch of chickens) {
+            if (ch.away) continue;
+            ch.hop = Math.max(0, ch.hop - dt);
+            ch.petCd = Math.max(0, ch.petCd - dt);
+
+            // Given away: stroll happily off to the right, then leave the meadow
+            if (ch.leaving) {
+                ch.x += ch.speed * 1.6 * dt;
+                ch.stepPhase += dt * 10;
+                if (ch.x > W + 12) ch.gone = true;
+                continue;
+            }
+
+            // Scared by the fox: run off screen, come home in the morning
+            if (ch.fleeing) {
+                ch.dir = 1;
+                ch.x += ch.speed * 4 * dt;
+                ch.stepPhase += dt * 22;
+                if (ch.x > W + 12) ch.away = true;
+                continue;
+            }
+
+            ch.hunger = Math.min(100, ch.hunger + dt * 1.4);
+            if (ch.hunger > 80) {
+                hintOnce('hungry', '🌾 A chicken is hungry! Pick Feed and tap the grass', '#ff9f43');
+            }
+
+            if (!coopOpen) {
+                if (!ch.insideCoop) {
+                    const dx = COOP_X - ch.x;
+                    if (Math.abs(dx) < 5) { ch.insideCoop = true; ch.x = COOP_X; }
+                    else {
+                        ch.dir = dx > 0 ? 1 : -1;
+                        ch.x += ch.dir * ch.speed * 1.8 * dt;
+                        ch.stepPhase += dt * 14;
+                    }
+                }
+                continue;
+            }
+
+            if (ch.insideCoop) {
+                ch.insideCoop = false;
+                ch.x = COOP_X + 14;
+                ch.dir = 1;
+            }
+
+            ch.peckTimer = Math.max(0, ch.peckTimer - dt);
+            ch.poopTimer -= dt;
+            if (ch.poopTimer <= 0 && poops.length < 14) {
+                poops.push({ x: ch.x, y: GROUND_Y });
+                ch.poopTimer = 15 + Math.random() * 14;
+            }
+
+            // Happy, well-fed chickens lay eggs
+            if (ch.hunger < 50) {
+                ch.eggTimer -= dt;
+                if (ch.eggTimer <= 0 && eggs.length < 6) {
+                    eggs.push({ x: Math.max(58, Math.min(W - 16, Math.round(ch.x - ch.dir * 4))), age: 0, golden: Math.random() < 0.12 });
+                    ch.eggTimer = 22 + Math.random() * 18;
+                    playChip('cluck');
+                    hintOnce('egg', '🥚 An egg! Tap it to collect hearts — or leave it to hatch a chick', '#fef08a');
+                }
+            }
+
+            let nearestSeed = null, bestD = 90;
+            for (const s of seeds) {
+                const d = Math.abs(s.x - ch.x);
+                if (d < bestD) { bestD = d; nearestSeed = s; }
+            }
+
+            if (nearestSeed) {
+                if (bestD < 6) {
+                    seeds = seeds.filter(s => s !== nearestSeed);
+                    ch.hunger = Math.max(0, ch.hunger - 35);
+                    ch.peckTimer = 0.45;
+                    playChip('cluck');
+                    addHearts(1, ch.x, GROUND_Y - 14);
+                } else {
+                    ch.dir = nearestSeed.x > ch.x ? 1 : -1;
+                    ch.x += ch.dir * ch.speed * 1.45 * dt;
+                    ch.stepPhase += dt * 12;
+                }
+            } else if (ch.peckTimer <= 0) {
+                if (Math.random() < dt * 0.5) ch.dir *= -1;
+                ch.x += ch.dir * ch.speed * dt;
+                ch.stepPhase += dt * 8;
+                if (ch.x < 56) { ch.x = 56; ch.dir = 1; }
+                if (ch.x > W - 18) { ch.x = W - 18; ch.dir = -1; }
+            }
+        }
+
+        if (chickens.some(c => c.gone)) {
+            chickens = chickens.filter(c => !c.gone);
+            updateHUD();
+        }
+
+        // --- EGGS: left alone long enough, they hatch! ---
+        for (let i = eggs.length - 1; i >= 0; i--) {
+            const e = eggs[i];
+            e.age += dt;
+            if (e.age >= EGG_HATCH_SEC && chickens.length < MAX_CHICKENS) {
+                eggs.splice(i, 1);
+                spawnChicken(e.x);
+                spawnParticles(e.x, GROUND_Y - 4, e.golden ? '#ffd93d' : '#fef08a', 12);
+                playChip('hatch');
+                toast(e.golden ? '🐣 A golden egg hatched! +5 ♥' : '🐣 Crack! A new chick hatched!', '#fef08a');
+                if (e.golden) addHearts(5, e.x, GROUND_Y - 12);
+                updateHUD();
+            }
+        }
+
+        // --- MICE (SPAWN IF CHICKEN POOP ISN'T CLEANED!) ---
+        if (poops.length >= 2 && mice.length < 4) {
+            mouseSpawnTimer -= dt;
+            if (mouseSpawnTimer <= 0) {
+                spawnMouse();
+                mouseSpawnTimer = 7 + Math.random() * 5;
+            }
+        }
+
+        for (let i = mice.length - 1; i >= 0; i--) {
+            const m = mice[i];
+            m.stepPhase += dt * 18;
+
+            // If all poop is cleaned, mice gradually leave on their own too
+            if (poops.length === 0) m.fleeing = true;
+
+            if (m.fleeing) {
+                m.x += m.dir * m.speed * 1.8 * dt;
+                if (m.x < -16 || m.x > W + 16) {
+                    mice.splice(i, 1);
+                    updateHUD();
+                }
+                continue;
+            }
+
+            // Mice steal chicken seeds!
+            let targetSeed = null, bestSD = 120;
+            for (const s of seeds) {
+                const d = Math.abs(s.x - m.x);
+                if (d < bestSD) { bestSD = d; targetSeed = s; }
+            }
+
+            if (targetSeed) {
+                if (bestSD < 5) {
+                    seeds = seeds.filter(s => s !== targetSeed);
+                    playChip('squeak');
+                } else {
+                    m.dir = targetSeed.x > m.x ? 1 : -1;
+                    m.x += m.dir * m.speed * 1.2 * dt;
+                }
+            } else {
+                if (Math.random() < dt * 0.8) m.dir *= -1;
+                m.x += m.dir * m.speed * dt;
+                if (m.x < 50) { m.x = 50; m.dir = 1; }
+                if (m.x > W - 14) { m.x = W - 14; m.dir = -1; }
+            }
+        }
+
+        // --- FOX (NIGHT ONLY) ---
+        if (nightNow && !fox && !foxSpawnedTonight) {
+            spawnFox();
+            foxSpawnedTonight = true;
+        }
+
+        if (fox) {
+            fox.stepPhase += dt * 10;
+            if (fox.state === 'confused') {
+                fox.timer -= dt;
+                if (fox.timer <= 0) { fox.state = 'leave'; fox.dir = 1; }
+            } else {
+                fox.x += fox.dir * fox.speed * dt;
+                if (fox.state === 'prowl') {
+                    for (const ch of chickens) {
+                        if (!ch.insideCoop && !ch.away && !ch.fleeing && !ch.leaving && Math.abs(fox.x - ch.x) < 12) {
+                            // Feathers fly — the chicken runs away (it comes back in the morning)
+                            spawnParticles(ch.x, GROUND_Y - 6, '#ffffff', 12);
+                            ch.fleeing = true;
+                            foxScaredChickTonight = true;
+                            playChip('fox');
+                            toast('🦊 The fox scared a chicken away! Close the coop at night!', '#ff9f43', 3400);
+                            fox.state = 'leave'; fox.dir = 1;
+                            break;
+                        }
+                    }
+                    if (fox.state === 'prowl') {
+                        for (let i = flowers.length - 1; i >= 0; i--) {
+                            const f = flowers[i];
+                            if (Math.abs(fox.x - f.x) < 12) {
+                                if (f.hasHouse) {
+                                    fox.state = 'confused'; fox.timer = 0.85;
+                                    spawnParticles(f.x, GROUND_Y - 14, '#ffd93d', 5);
+                                    playChip('bonk');
+                                } else {
+                                    spawnParticles(f.headX, f.headY, f.color, 10);
+                                    flowers.splice(i, 1);
+                                    playChip('fox');
+                                    updateHUD();
+                                    fox.state = 'leave'; fox.dir = 1;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    if (fox.state === 'prowl' && fox.x <= COOP_X + 18) {
+                        fox.state = 'confused'; fox.timer = 0.85;
+                        playChip('bonk');
+                    }
+                }
+                if (fox.x < -30 || fox.x > W + 30) fox = null;
+            }
+        }
+
+        // Hearts & Particles
+        for (let i = hearts.length - 1; i >= 0; i--) {
+            const h = hearts[i];
+            h.phase += dt * 5;
+            h.x += (h.vx + Math.sin(h.phase) * 14 + wind * 18) * dt;
+            h.y += h.vy * dt;
+            h.life -= dt;
+            if (h.life <= 0) hearts.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            p.vy += 90 * dt;
+            p.life -= dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+    }
+
+    // =========================================================================
+    // 6. PIXEL-ART RENDERER
+    // =========================================================================
+    function px(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    }
+
+    function drawSky() {
+        if (isNight()) {
+            px(0, 0, W, 55, '#0b1026');
+            px(0, 55, W, 55, '#131c3d');
+            px(0, 110, W, 46, '#1e2a54');
+            for (const s of stars) {
+                const bright = Math.sin(simTime * 3 + s.twinkle) > 0;
+                px(s.x, s.y, 1, 1, bright ? '#ffffff' : '#7c8db5');
+            }
+            px(266, 18, 12, 12, '#fef08a');
+            px(270, 16, 10, 10, '#0b1026');
+        } else if (isDusk() || isDawn()) {
+            px(0, 0, W, 50, '#4a3566');
+            px(0, 50, W, 55, '#b8566a');
+            px(0, 105, W, 51, '#f4a261');
+        } else if (weather === 'rainy') {
+            px(0, 0, W, 50, '#4b5d73');
+            px(0, 50, W, 55, '#647991');
+            px(0, 105, W, 51, '#8297ad');
+        } else {
+            px(0, 0, W, 50, '#4f9be6');
+            px(0, 50, W, 55, '#72b8f2');
+            px(0, 105, W, 51, '#a6d8fa');
+            px(270, 18, 16, 16, '#ffe066');
+            px(272, 16, 12, 20, '#ffe066');
+            px(268, 20, 20, 12, '#ffe066');
+        }
+
+        // Rainbow after a rainy day
+        if (rainbowTimer > 0 && !isNight()) {
+            const bands = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#6366f1', '#a855f7'];
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, rainbowTimer / 4, (24 - rainbowTimer) / 2) * 0.6;
+            ctx.lineWidth = 3;
+            bands.forEach((col, i) => {
+                ctx.strokeStyle = col;
+                ctx.beginPath();
+                ctx.arc(W / 2 + 20, GROUND_Y + 10, 118 - i * 3, Math.PI, 0);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        const cloudCol = isNight() ? '#28365e' : (weather === 'rainy' ? '#94a3b8' : '#ffffff');
+        const cloudShade = isNight() ? '#1b2645' : (weather === 'rainy' ? '#64748b' : '#d8eefc');
+        for (const c of clouds) {
+            px(c.x, c.y, c.w, 8, cloudCol);
+            px(c.x + 5, c.y - 4, c.w - 10, 5, cloudCol);
+            px(c.x + 2, c.y + 6, c.w - 4, 2, cloudShade);
+        }
+    }
+
+    function drawCoop() {
+        const bx = COOP_X - 18;
+        const by = GROUND_Y - 32;
+
+        px(bx + 2, by + 10, 32, 22, '#9c4221');
+        px(bx + 4, by + 12, 28, 18, '#b8522a');
+        px(bx - 1, by + 8, 38, 3, '#5c2b1c');
+        px(bx + 2, by + 5, 32, 3, '#7c3824');
+        px(bx + 6, by + 2, 24, 3, '#7c3824');
+        px(bx + 11, by, 14, 2, '#9c4221');
+
+        const insideCount = chickens.filter(c => c.insideCoop).length;
+        px(bx + 6, by + 14, 7, 6, (isNight() && insideCount > 0) ? '#fde047' : '#2b1810');
+
+        // Sleepy Zzz drifting out of the coop when chickens are tucked in
+        if (insideCount > 0 && (isNight() || isDusk())) {
+            for (let k = 0; k < 2; k++) {
+                const t = (simTime * 0.5 + k * 0.5) % 1;
+                drawZ(bx + 30 + t * 8, by - 2 - t * 14, 1 - t);
+            }
+        }
+
+        if (coopOpen) {
+            px(bx + 18, by + 16, 11, 16, '#1a0f0a');
+            px(bx + 29, GROUND_Y - 2, 7, 2, '#c98a4b');
+        } else {
+            px(bx + 18, by + 16, 11, 16, '#d49a6a');
+            px(bx + 18, by + 16, 11, 2, '#8d5524');
+            px(bx + 26, by + 23, 2, 2, '#ffd93d');
+        }
+
+        // Mud & grime splats when coopDirt > 0!
+        if (coopDirt > 5) {
+            const a = Math.min(0.95, coopDirt / 100);
+            ctx.save();
+            ctx.globalAlpha = a;
+            px(bx + 3, by + 24, 12, 8, '#4a3219');
+            px(bx + 10, by + 20, 6, 6, '#5c3e20');
+            px(bx + 24, by + 26, 9, 6, '#4a3219');
+            px(bx + 8, by + 6, 8, 3, '#5c3e20');
+            px(bx + 18, by + 4, 7, 3, '#4a3219');
+            ctx.restore();
+
+            // Tiny "WASH!" indicator bar above dirty coop
+            if (coopDirt >= 50) {
+                px(bx + 5, by - 7, 26, 4, '#141824');
+                px(bx + 6, by - 6, Math.round((coopDirt / 100) * 24), 2, '#a16207');
+            }
+        }
+    }
+
+    function drawZ(x, y, alpha) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        px(x, y, 4, 1, '#e9d5ff');
+        px(x + 2, y + 1, 1, 1, '#e9d5ff');
+        px(x + 1, y + 2, 1, 1, '#e9d5ff');
+        px(x, y + 3, 4, 1, '#e9d5ff');
+        ctx.restore();
+    }
+
+    function drawEgg(e) {
+        // Wobbles when it's about to hatch
+        const wob = e.age > EGG_HATCH_SEC - 8 ? Math.round(Math.sin(simTime * 18)) : 0;
+        const x = e.x + wob, y = GROUND_Y;
+        const shell = e.golden ? '#facc15' : '#fdf6e3';
+        px(x - 1, y - 6, 3, 1, shell);
+        px(x - 2, y - 5, 5, 4, shell);
+        px(x - 1, y - 1, 3, 1, shell);
+        px(x - 1, y - 5, 1, 1, '#ffffff');
+        if (e.golden && Math.sin(simTime * 6 + e.x) > 0.6) px(x + 3, y - 8, 1, 1, '#ffffff');
+        if (e.age > EGG_HATCH_SEC - 5) px(x, y - 4, 1, 2, '#78623a'); // crack!
+    }
+
+    function drawChicken(ch) {
+        if (ch.insideCoop || ch.away) return;
+        const x = Math.round(ch.x), d = ch.dir;
+        const y = Math.round(ch.y) - (ch.hop > 0 ? Math.round(Math.sin((ch.hop / 0.35) * Math.PI) * 4) : 0);
+        const bob = Math.abs(Math.sin(ch.stepPhase)) > 0.5 ? -1 : 0;
+
+        // Hungry thought bubble with a seed in it
+        if (ch.leaving) {
+            drawPixelHeart(x, y - 20, 1);
+        } else if (ch.hunger > 75 && !ch.fleeing && Math.sin(simTime * 3 + ch.x) > -0.3) {
+            px(x - 3, y - 22, 7, 6, '#ffffff');
+            px(x - 1, y - 20, 3, 2, '#eab308');
+            px(x, y - 16, 1, 1, '#ffffff');
+        }
+        const peck = ch.peckTimer > 0 ? 2 : 0;
+
+        px(x - 2, y - 3, 1, 3, '#f59e0b');
+        px(x + 1, y - 3, 1, 3, '#f59e0b');
+        px(x - 4, y - 8 + bob, 8, 5, ch.color);
+        px(x - d * 5, y - 9 + bob, 2, 3, ch.color);
+        const hx = d > 0 ? x + 2 : x - 5;
+        px(hx, y - 11 + bob + peck, 4, 4, ch.color);
+        px(hx + 1, y - 13 + bob + peck, 2, 2, '#ef4444');
+        px(hx + (d > 0 ? 4 : -2), y - 9 + bob + peck, 2, 1, '#f59e0b');
+        px(hx + (d > 0 ? 2 : 1), y - 10 + bob + peck, 1, 1, '#111');
+    }
+
+    function drawMouse(m) {
+        const x = Math.round(m.x), y = Math.round(m.y), d = m.dir;
+        const bob = Math.abs(Math.sin(m.stepPhase)) > 0.5 ? -1 : 0;
+        // Pink tail
+        px(x - d * 6, y - 2 + bob, 4, 1, '#fda4af');
+        // Gray body
+        px(x - 3, y - 4 + bob, 6, 3, '#94a3b8');
+        // Pink ear
+        px(x + (d > 0 ? 1 : -2), y - 6 + bob, 2, 2, '#f472b6');
+        // Tiny dark eye & nose
+        px(x + (d > 0 ? 2 : -3), y - 3 + bob, 1, 1, '#0f172a');
+    }
+
+    function drawFlowerHouse(x, y) {
+        const bx = Math.round(x) - 11, by = Math.round(y) - 26;
+        ctx.fillStyle = isNight() ? 'rgba(253, 224, 71, 0.2)' : 'rgba(186, 230, 253, 0.25)';
+        ctx.fillRect(bx + 2, by + 8, 18, 18);
+        px(bx + 1, by + 8, 2, 18, '#8d5524');
+        px(bx + 19, by + 8, 2, 18, '#8d5524');
+        px(bx, by + 24, 22, 2, '#6b3e19');
+        px(bx - 1, by + 6, 24, 2, '#d94848');
+        px(bx + 1, by + 4, 20, 2, '#ef5350');
+        px(bx + 4, by + 2, 14, 2, '#ef5350');
+        px(bx + 7, by, 8, 2, '#ff7961');
+    }
+
+    function drawPixelHeart(cx, cy, alpha) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, alpha);
+        const x = Math.round(cx) - 4, y = Math.round(cy) - 3;
+        px(x + 1, y, 2, 1, '#ff6b9d');
+        px(x + 4, y, 2, 1, '#ff6b9d');
+        px(x, y + 1, 7, 2, '#ff6b9d');
+        px(x + 1, y + 3, 5, 1, '#ff6b9d');
+        px(x + 2, y + 4, 3, 1, '#ff6b9d');
+        px(x + 3, y + 5, 1, 1, '#ff6b9d');
+        px(x + 1, y + 1, 1, 1, '#ffe3ed');
+        ctx.restore();
+    }
+
+    function drawFox(f) {
+        const x = Math.round(f.x), y = Math.round(f.y), d = f.dir;
+        const bob = Math.abs(Math.sin(f.stepPhase)) > 0.5 ? -1 : 0;
+
+        px(x - d * 11, y - 9 + bob, 6, 4, '#e86a17');
+        px(x - d * 13, y - 10 + bob, 3, 3, '#ffffff');
+        px(x - 6, y - 9 + bob, 12, 6, '#f37a24');
+        px(x - 4, y - 5 + bob, 8, 2, '#fde8d0');
+
+        const legOff = Math.sin(f.stepPhase) > 0 ? 1 : -1;
+        px(x - 5 + legOff, y - 3, 2, 3, '#3b2416');
+        px(x + 3 - legOff, y - 3, 2, 3, '#3b2416');
+
+        const hx = d > 0 ? x + 3 : x - 9;
+        px(hx, y - 13 + bob, 7, 6, '#f37a24');
+        px(hx + (d > 0 ? 5 : -1), y - 10 + bob, 3, 2, '#ffffff');
+        px(hx + (d > 0 ? 7 : -1), y - 10 + bob, 1, 1, '#111111');
+        px(hx + 1, y - 15 + bob, 2, 2, '#e86a17');
+        px(hx + 4, y - 15 + bob, 2, 2, '#e86a17');
+        px(hx + (d > 0 ? 4 : 2), y - 12 + bob, 1, 1, isNight() ? '#fde047' : '#111111');
+
+        if (f.state === 'confused') {
+            px(x - 2, y - 22, 5, 6, '#ffffff');
+            px(x - 1, y - 21, 3, 1, '#141824');
+            px(x + 1, y - 20, 1, 1, '#141824');
+            px(x, y - 19, 1, 1, '#141824');
+            px(x, y - 17, 1, 1, '#141824');
+        }
+    }
+
+    function render() {
+        drawSky();
+
+        const night = isNight();
+        px(0, 134, 110, 22, night ? '#1c3b2c' : '#5ca864');
+        px(90, 138, 130, 18, night ? '#162f23' : '#4e9657');
+        px(200, 132, 120, 24, night ? '#1c3b2c' : '#5ca864');
+
+        px(0, GROUND_Y, W, 6, night ? '#1f4d2e' : '#4caf50');
+        px(0, GROUND_Y + 6, W, 4, night ? '#163822' : '#3b8c3f');
+        px(0, GROUND_Y + 10, W, H - GROUND_Y - 10, night ? '#36261f' : '#6d4c3d');
+        px(0, GROUND_Y + 18, W, H - GROUND_Y - 18, night ? '#261a15' : '#54382c');
+
+        drawCoop();
+
+        for (const ws of windStreaks) {
+            ctx.fillStyle = `rgba(255,255,255,${(ws.life * 0.45).toFixed(2)})`;
+            ctx.fillRect(Math.round(ws.x), Math.round(ws.y), Math.round(ws.len), 1);
+        }
+        for (const rd of raindrops) px(rd.x, rd.y, 1, 4, 'rgba(186, 230, 253, 0.7)');
+
+        for (const s of seeds) px(s.x, s.y - 1, 2, 2, '#ffd93d');
+        for (const p of poops) {
+            px(p.x - 2, p.y - 2, 4, 2, '#5c3a21');
+            px(p.x - 1, p.y - 3, 2, 1, '#784e2d');
+            if (Math.sin(simTime * 5 + p.x) > 0) px(p.x, p.y - 6, 1, 2, '#84cc16');
+        }
+        for (const e of eggs) drawEgg(e);
+
+        for (const f of flowers) {
+            const isOld = (f.age / f.maxAge) > 0.72;
+            const stemCol = isOld ? '#7d8c54' : (night ? '#226332' : '#388e3c');
+            for (let s = 0; s <= 10; s++) {
+                const t = s / 10;
+                px(f.x + f.sway * t * t - 1, f.y + (f.headY - f.y) * t, 2, 2, stemCol);
+            }
+            px(f.x - 4 + f.sway * 0.25, f.y - 8, 3, 2, stemCol);
+            px(f.x + 2 + f.sway * 0.25, f.y - 11, 3, 2, stemCol);
+
+            if (f.age > 0.8) {
+                const hx = Math.round(f.headX), hy = Math.round(f.headY);
+                const petalCol = isOld ? '#a68ca0' : f.color;
+                const lightCol = isOld ? '#c2b2be' : f.light;
+                px(hx - 4, hy - 2, 3, 4, petalCol);
+                px(hx + 2, hy - 2, 3, 4, petalCol);
+                px(hx - 2, hy - 5, 5, 3, petalCol);
+                px(hx - 2, hy + 2, 5, 3, petalCol);
+                px(hx - 1, hy - 4, 2, 1, lightCol);
+                px(hx - 1, hy - 1, 3, 3, isOld ? '#78623a' : '#ffd93d');
+            }
+            if (f.hasHouse) drawFlowerHouse(f.x, f.y);
+        }
+
+        for (const ch of chickens) drawChicken(ch);
+        for (const m of mice) drawMouse(m);
+        if (fox) drawFox(fox);
+
+        for (const b of pollinators) {
+            const bx = Math.round(b.x), by = Math.round(b.y);
+            const wingUp = Math.sin(b.phase * 4) > 0;
+            if (b.kind === 'moth') {
+                ctx.fillStyle = 'rgba(125, 249, 255, 0.25)';
+                ctx.fillRect(bx - 5, by - 5, 10, 10);
+                px(bx - 3, by - (wingUp ? 3 : 1), 3, 3, '#a7f3d0');
+                px(bx + 1, by - (wingUp ? 3 : 1), 3, 3, '#a7f3d0');
+                px(bx, by - 1, 1, 4, '#ffffff');
+            } else if (b.kind === 'butterfly') {
+                if (wingUp) {
+                    px(bx - 4, by - 4, 3, 4, b.color);
+                    px(bx + 2, by - 4, 3, 4, b.color);
+                    px(bx - 3, by, 2, 2, b.color);
+                    px(bx + 2, by, 2, 2, b.color);
+                } else {
+                    px(bx - 2, by - 2, 2, 4, b.color);
+                    px(bx + 1, by - 2, 2, 4, b.color);
+                }
+                px(bx, by - 3, 1, 5, '#1e293b');
+            } else {
+                px(bx - 1, by - (wingUp ? 4 : 3), 4, 2, '#e0f7fa');
+                px(bx - 3, by - 1, 6, 4, '#ffd93d');
+                px(bx - 1, by - 1, 1, 4, '#1e293b');
+                px(bx + 1, by - 1, 1, 4, '#1e293b');
+            }
+        }
+
+        for (const h of hearts) drawPixelHeart(h.x, h.y, h.life / 2.8);
+        for (const p of particles) px(p.x, p.y, 2, 2, p.color);
+    }
+
+    // =========================================================================
+    // 7. INPUT CONTROLS
+    // =========================================================================
+    function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scale = Math.min(rect.width / W, rect.height / H);
+        const offX = (rect.width - W * scale) / 2;
+        const offY = (rect.height - H * scale) / 2;
+        return {
+            x: (e.clientX - rect.left - offX) / scale,
+            y: (e.clientY - rect.top - offY) / scale
+        };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        const p = getCanvasPos(e);
+        if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) return;
+
+        if (activeTool === 'wash') {
+            isWashing = true;
+            washTarget = p;
+            canvas.setPointerCapture(e.pointerId);
+            return;
+        }
+
+        // Tap the fox to shoo it away!
+        if (fox && fox.state !== 'leave' && Math.abs(p.x - fox.x) < 14 && p.y > GROUND_Y - 24 && p.y < GROUND_Y + 4) {
+            shooFox();
+            return;
+        }
+
+        // Tap an egg to collect it
+        const egg = eggs.find(e => Math.abs(e.x - p.x) < 7 && p.y > GROUND_Y - 14 && p.y < GROUND_Y + 5);
+        if (egg) { collectEgg(egg); return; }
+
+        // Clicking coop toggles door (when not using Power Wash)
+        if (p.x >= COOP_X - 20 && p.x <= COOP_X + 20 && p.y >= GROUND_Y - 34) {
+            toggleCoop();
+            return;
+        }
+
+        // Tap a chicken to pet it (Feed still scatters seeds too)
+        const pet = chickens.find(c => !c.insideCoop && !c.away && !c.fleeing && !c.leaving &&
+            Math.abs(c.x - p.x) < 7 && p.y > GROUND_Y - 16 && p.y < GROUND_Y + 3);
+        if (activeTool === 'gift') {
+            if (pet) giftChicken(pet);
+            return;
+        }
+        if (pet) {
+            petChicken(pet);
+            if (activeTool !== 'feed') return;
+        }
+
+        if (activeTool === 'plant') plantFlower(p.x);
+        else if (activeTool === 'house') buildHouseAt(p.x);
+        else if (activeTool === 'feed') scatterSeeds(p.x);
+        else if (activeTool === 'clean') cleanAt(p.x);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (!isWashing) return;
+        washTarget = getCanvasPos(e);
+    });
+
+    canvas.addEventListener('pointerup', () => { isWashing = false; });
+    canvas.addEventListener('pointercancel', () => { isWashing = false; });
+
+    function setTool(t) {
+        activeTool = t;
+        document.getElementById('tool-plant').className = 'tool-btn' + (t === 'plant' ? ' active' : '');
+        document.getElementById('tool-house').className = 'tool-btn' + (t === 'house' ? ' house-active' : '');
+        document.getElementById('tool-feed').className  = 'tool-btn' + (t === 'feed'  ? ' feed-active'  : '');
+        document.getElementById('tool-clean').className = 'tool-btn' + (t === 'clean' ? ' clean-active' : '');
+        document.getElementById('tool-wash').className  = 'tool-btn' + (t === 'wash'  ? ' wash-active'  : '');
+        document.getElementById('tool-gift').className  = 'tool-btn' + (t === 'gift'  ? ' gift-active'  : '');
+        if (t === 'gift') hintOnce('gift', '🏡 Tap a chicken to send it to a friend\'s farm', '#ff6b9d');
+    }
+
+    function refreshCoopBtn() {
+        const btn = document.getElementById('btn-coop');
+        btn.className = 'tool-btn ' + (coopOpen ? 'coop-open' : 'coop-closed');
+        btn.innerText = coopOpen ? '🚪 Coop: OPEN' : '🔒 Coop: CLOSED';
+    }
+
+    function toggleCoop() {
+        coopOpen = !coopOpen;
+        refreshCoopBtn();
+        playChip('coop');
+    }
+
+    function bindWindBtn(id, dir) {
+        const el = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); windHold = dir; el.classList.add('pressed'); };
+        const stop  = () => { if (windHold === dir) windHold = 0; el.classList.remove('pressed'); };
+        el.addEventListener('pointerdown', start);
+        el.addEventListener('pointerup', stop);
+        el.addEventListener('pointerleave', stop);
+        el.addEventListener('pointercancel', stop);
+    }
+    bindWindBtn('btn-wind-l', -1);
+    bindWindBtn('btn-wind-r', 1);
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            windHold = -1; document.getElementById('btn-wind-l').classList.add('pressed');
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            windHold = 1; document.getElementById('btn-wind-r').classList.add('pressed');
+        }
+    });
+    window.addEventListener('keyup', (e) => {
+        // Only release the direction that was actually let go
+        if (['ArrowLeft', 'a', 'A'].includes(e.key)) {
+            if (windHold === -1) windHold = 0;
+            document.getElementById('btn-wind-l').classList.remove('pressed');
+        } else if (['ArrowRight', 'd', 'D'].includes(e.key)) {
+            if (windHold === 1) windHold = 0;
+            document.getElementById('btn-wind-r').classList.remove('pressed');
+        }
+    });
+
+    function updateHUD() {
+        document.getElementById('st-hearts').innerText = heartCount;
+        document.getElementById('st-flowers').innerText = flowers.length;
+        document.getElementById('st-chicks').innerText = chickens.length;
+        document.getElementById('st-mice').innerText = mice.length;
+        document.getElementById('st-mice-pill').style.display = mice.length > 0 ? 'flex' : 'none';
+    }
+
+    // --- MAIN LOOP ---
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+    }
+
+    // --- SAVE / LOAD (so the meadow is still there next time) ---
+    const SAVE_KEY = 'meadowBreeze.v1';
+    function saveGame() {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                dayNumber, dayProgress, weather, heartCount, milestoneIdx,
+                coopDirt, rainyDaysSinceWash, nextMudThreshold, coopOpen, soundOn,
+                flowers: flowers.map(f => ({ x: f.x, height: f.height, age: f.age, maxAge: f.maxAge,
+                    color: f.color, light: f.light, hasHouse: f.hasHouse, pollCount: f.pollCount })),
+                chickens: chickens.filter(c => !c.leaving).map(c => ({ x: c.x, color: c.color, hunger: c.hunger,
+                    insideCoop: c.insideCoop, away: c.away || c.fleeing })),
+                eggs, poops, seeds
+            }));
+        } catch (e) {}
+    }
+    function loadGame() {
+        let s;
+        try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { return false; }
+        if (!s || !Array.isArray(s.flowers)) return false;
+        dayNumber = s.dayNumber || 1;
+        dayProgress = s.dayProgress || 0.08;
+        weather = s.weather === 'rainy' ? 'rainy' : 'sunny';
+        heartCount = s.heartCount || 0;
+        milestoneIdx = s.milestoneIdx || 0;
+        coopDirt = s.coopDirt || 0;
+        rainyDaysSinceWash = s.rainyDaysSinceWash || 0;
+        nextMudThreshold = s.nextMudThreshold || 3;
+        coopOpen = s.coopOpen !== false;
+        soundOn = s.soundOn !== false;
+        flowers = s.flowers.map(f => ({ ...f, y: GROUND_Y, sway: 0, swayVel: 0,
+            headX: f.x, headY: GROUND_Y - f.height, catchCd: 0, pollCount: f.pollCount || 0 }));
+        for (const c of (s.chickens || [])) {
+            spawnChicken(c.x, !!c.insideCoop);
+            const ch = chickens[chickens.length - 1];
+            ch.color = c.color; ch.hunger = c.hunger; ch.away = !!c.away;
+        }
+        eggs = Array.isArray(s.eggs) ? s.eggs : [];
+        poops = Array.isArray(s.poops) ? s.poops : [];
+        seeds = Array.isArray(s.seeds) ? s.seeds : [];
+        wasNight = isNight();
+        foxSpawnedTonight = wasNight; // don't spring a fox the instant the game opens
+        return true;
+    }
+    setInterval(saveGame, 4000);
+    window.addEventListener('pagehide', saveGame);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+
+    // --- BOOT ---
+    if (loadGame()) {
+        refreshCoopBtn();
+        document.getElementById('btn-sound').innerText = soundOn ? '🔊 Sound' : '🔇 Muted';
+        toast(`🌼 Welcome back! Day ${dayNumber} — you have ${heartCount} ♥`, '#6bcb77');
+    } else {
+        [105, 165, 225, 275].forEach(x => plantFlower(x));
+        [70, 95, 120].forEach(x => spawnChicken(x));
+        toast('🌼 Welcome to the meadow! Tap the grass to plant flowers', '#6bcb77', 3200);
+        toast('🐔 Tap a chicken to give it a cuddle!', '#ff9f43', 3000);
+        toast('◀ ▶ Hold the WIND buttons to blow the breeze', '#4dd0e1', 3000);
+    }
+    for (let i = 0; i < 4; i++) spawnPollinator('bee');
+    updateHUD();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Web & Whisker — Spiders vs. Rats Evolution</title>
+    <style>
+        :root {
+            --bg: #070a0f;
+            --panel: #0f141e;
+            --card: #161d2b;
+            --border: #253047;
+            --text: #f1f5f9;
+            --muted: #8b9bb4;
+            --spider: #ff4081;
+            --rat: #00e5ff;
+            --cheese: #facc15;
+            --green: #22c55e;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .num { font-variant-numeric: tabular-nums; }
+
+        /* --- TOP BAR --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .top-left { display: flex; align-items: center; gap: 12px; }
+
+        .brand {
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand .sp { color: var(--spider); }
+        .brand .rt { color: var(--rat); }
+
+        .pop-pills { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 800; flex-wrap: wrap; }
+        .pill {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pill.sp { border-color: rgba(255, 64, 129, 0.5); color: var(--spider); }
+        .pill.rt { border-color: rgba(0, 229, 255, 0.5); color: var(--rat); }
+        .pill.fd { border-color: rgba(250, 204, 21, 0.5); color: var(--cheese); }
+        .pill.gn { border-color: rgba(34, 197, 94, 0.5); color: #86efac; }
+
+        .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .btn {
+            background: var(--card);
+            color: var(--text);
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: 6px 11px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn:hover { border-color: var(--rat); color: #fff; }
+        .btn:active { transform: scale(0.95); }
+        .btn.active { background: var(--green); color: #052e16; border-color: var(--green); }
+        .btn.danger { background: #2d1215; border-color: #ef4444; color: #fca5a5; }
+        .btn.small { padding: 2px 7px; font-size: 11px; }
+
+        /* --- WORKSPACE --- */
+        .workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 300px;
+            background: var(--panel);
+            border-right: 1px solid var(--border);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .card-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Tool Grid */
+        .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .tool-btn {
+            background: #0c1018;
+            color: var(--text);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 6px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .tool-btn:hover { border-color: #64748b; }
+        .tool-btn.active {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--tc, var(--rat));
+            box-shadow: 0 0 12px var(--tg, rgba(0, 229, 255, 0.3));
+        }
+
+        /* Sliders */
+        .sl-group { display: flex; flex-direction: column; gap: 3px; }
+        .sl-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+        .sl-val { color: var(--rat); }
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #253047;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--rat);
+            box-shadow: 0 0 8px var(--rat);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border: none;
+            border-radius: 50%;
+            background: var(--rat);
+        }
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding-top: 2px;
+        }
+        .check-row input { width: 16px; height: 16px; accent-color: var(--green); }
+
+        /* Evolution Chart */
+        .chart-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+        .chart-tab {
+            background: #0c1018;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 4px 0;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .chart-tab.active { color: #fff; border-color: var(--cheese); background: rgba(250, 204, 21, 0.1); }
+        #chartCanvas {
+            width: 100%;
+            height: 96px;
+            background: #0a0e16;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            display: block;
+        }
+        .evo-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.5px; }
+        .evo-box { background: #0b0f18; border-radius: 7px; padding: 6px 8px; line-height: 1.5; }
+        .evo-box .kv { display: flex; justify-content: space-between; color: var(--muted); }
+        .evo-box .kv b { color: #fff; }
+
+        /* Inspector Card */
+        .inspector { border-color: var(--cheese); font-size: 12px; line-height: 1.5; }
+        .gene-row { display: grid; grid-template-columns: 52px 1fr 38px; align-items: center; gap: 6px; }
+        .gene-row span:last-child { text-align: right; color: #fff; font-weight: 700; }
+        .bar-bg { height: 6px; background: #0a0e16; border-radius: 999px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 999px; }
+        .status-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Rules */
+        .rules { font-size: 12px; line-height: 1.5; color: #cbd5e1; }
+        .rules summary { cursor: pointer; list-style: none; }
+        .rules summary::-webkit-details-marker { display: none; }
+        .rules summary .card-title::after { content: '▾'; }
+        .rules[open] summary .card-title::after { content: '▴'; }
+        .rules ul { margin: 8px 0 0; padding-left: 18px; }
+        .rules li { margin-bottom: 4px; }
+
+        /* --- STAGE --- */
+        .stage { flex: 1; position: relative; overflow: hidden; background: #05070b; }
+        #simCanvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+        .stage-hint {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 14, 22, 0.85);
+            border: 1px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            color: var(--muted);
+            pointer-events: none;
+            text-align: center;
+            max-width: calc(100% - 24px);
+            transition: opacity 1s;
+        }
+        .stage-hint.gone { opacity: 0; }
+        .stage-hint b { color: #e2e8f0; }
+
+        .toasts {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
+            width: calc(100% - 24px);
+        }
+        .toast {
+            background: rgba(15, 20, 30, 0.94);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--tc, var(--cheese));
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            animation: toastIn 0.25s ease-out, toastOut 0.4s ease-in 4.1s forwards;
+            max-width: 100%;
+        }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } }
+        @keyframes toastOut { to { opacity: 0; transform: translateY(-8px); } }
+
+        .paused-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(250, 204, 21, 0.15);
+            border: 1px solid var(--cheese);
+            color: var(--cheese);
+            font-weight: 800;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            display: none;
+            pointer-events: none;
+        }
+
+        /* --- PET CARD --- */
+        .pet-card { border: 1.5px solid var(--pc, var(--cheese)); font-size: 12px; line-height: 1.45; }
+        .pet-head { display: flex; align-items: center; gap: 8px; }
+        .pet-head canvas { width: 46px; height: 46px; background: #0b0f18; border-radius: 10px; flex-shrink: 0; }
+        .pet-name { font-size: 15px; font-weight: 900; color: var(--pc, #fff); }
+        .pet-sub { color: var(--muted); font-size: 11.5px; }
+        .pet-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; }
+        .pet-grid div { background: #0b0f18; border-radius: 7px; padding: 4px 2px; color: var(--muted); font-size: 10.5px; }
+        .pet-grid b { display: block; color: #fff; font-size: 14px; }
+        .pet-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+        .pet-log li { background: #0b0f18; border-radius: 6px; padding: 3px 7px; color: #cbd5e1; }
+        .pet-log li:first-child { color: #fff; }
+        .pet-log .t { color: var(--muted); font-size: 10.5px; margin-right: 4px; }
+        .adopt-cta { background: linear-gradient(135deg, rgba(250,204,21,0.16), rgba(255,64,129,0.12)); border-color: var(--cheese); text-align: center; }
+        .btn.gold { background: var(--cheese); color: #1c1402; border-color: var(--cheese); }
+        .btn.gold:hover { color: #000; filter: brightness(1.08); }
+        .btn.big { padding: 10px 16px; font-size: 15px; border-radius: 12px; justify-content: center; }
+
+        /* --- MODALS & STAGE CARDS --- */
+        .overlay {
+            position: fixed; inset: 0; background: rgba(3, 5, 10, 0.72);
+            display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px;
+        }
+        .overlay.show { display: flex; }
+        .modal {
+            background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+            width: min(560px, 100%); max-height: 100%; overflow-y: auto; padding: 16px;
+            display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+        }
+        .modal h2 { margin: 0; font-size: 20px; }
+        .modal .sub { color: var(--muted); font-size: 13px; margin-top: -6px; }
+        .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .seg button {
+            background: #0c1018; color: var(--text); border: 2px solid var(--border); border-radius: 12px;
+            padding: 10px; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer;
+        }
+        .seg button.on { border-color: var(--cheese); background: rgba(250, 204, 21, 0.1); }
+        .design-top { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+        #pet-preview { width: 120px; height: 120px; background: #0b0f18; border: 1px solid var(--border); border-radius: 14px; }
+        .field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); font-weight: 800; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .name-row { display: flex; gap: 6px; }
+        .name-row input {
+            flex: 1; min-width: 0; background: #0b0f18; border: 1.5px solid var(--border); color: #fff; border-radius: 9px;
+            padding: 7px 10px; font: inherit; font-size: 15px; font-weight: 800; user-select: text; -webkit-user-select: text;
+        }
+        .name-row input:focus { outline: none; border-color: var(--cheese); }
+        .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .swatch { width: 26px; height: 26px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
+        .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,0.2); }
+        .trait { display: grid; grid-template-columns: 104px 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+        .trait .tn { font-weight: 800; font-size: 13px; }
+        .trait .td { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; margin-top: -4px; }
+        .pips { display: flex; gap: 4px; align-items: center; }
+        .pip { width: 22px; height: 14px; border-radius: 4px; background: #1b2333; border: 0; padding: 0; cursor: pointer; }
+        .pip.on { background: var(--pc, var(--cheese)); }
+        .step { width: 26px; height: 26px; border-radius: 8px; background: #0c1018; color: #fff; border: 1px solid var(--border); font-weight: 900; cursor: pointer; font-size: 15px; line-height: 1; }
+        .step:disabled { opacity: 0.3; cursor: default; }
+        .ends { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #cbd5e1; }
+        .points { font-size: 12px; font-weight: 800; color: var(--cheese); text-transform: none; letter-spacing: 0; }
+        .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+        .stage-card {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            background: rgba(15, 20, 30, 0.95); border: 1px solid var(--border); border-radius: 16px;
+            padding: 18px; width: min(380px, calc(100% - 24px)); text-align: center;
+            display: none; flex-direction: column; gap: 10px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); z-index: 5;
+        }
+        .stage-card.show { display: flex; }
+        .stage-card h2 { margin: 0; font-size: 19px; }
+        .stage-card p { margin: 0; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+        .stage-card .linkish { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline; }
+        .story-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .story-stats div { background: #0b0f18; border-radius: 9px; padding: 6px; font-size: 11px; color: var(--muted); }
+        .story-stats b { display: block; font-size: 18px; color: #fff; }
+
+        @media (max-width: 780px) {
+            .workspace { flex-direction: column-reverse; }
+            .sidebar { width: 100%; height: 42%; border-right: none; border-top: 1px solid var(--border); }
+            .stage { flex: 1; }
+            .brand { display: none; }
+            .topbar { padding: 6px 8px; gap: 6px; }
+            .pop-pills { gap: 4px; font-size: 12px; }
+            .pill { padding: 3px 8px; }
+            .top-actions .btn { padding: 5px 9px; }
+            .stage-hint { font-size: 11px; }
+            .design-top { grid-template-columns: 86px 1fr; }
+            #pet-preview { width: 86px; height: 86px; }
+            .trait { grid-template-columns: 92px 1fr auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="top-left">
+            <a class="btn" href="index.html" title="Back to Home">🏠</a>
+            <div class="brand">
+                <span class="sp">🕷️ Spiders</span>
+                <span style="color:var(--muted); font-size:13px;">vs</span>
+                <span class="rt">Rats 🐀</span>
+            </div>
+        </div>
+
+        <div class="pop-pills num">
+            <div class="pill sp" title="Spiders alive">🕷️ <span id="cnt-sp">0</span></div>
+            <div class="pill rt" title="Rats alive">🐀 <span id="cnt-rt">0</span></div>
+            <div class="pill fd" title="Cheese on the ground">🧀 <span id="cnt-fd">0</span></div>
+            <div class="pill gn" title="Highest generation alive">🧬 Gen <span id="cnt-gen">1</span></div>
+            <div class="pill" id="pill-time" title="Day and night">☀️ Day</div>
+        </div>
+
+        <div class="top-actions">
+            <button class="btn active" id="btn-pause" onclick="togglePause()" title="Space bar">⏸ Running</button>
+            <button class="btn" onclick="seedEcosystem()">🌱 Seed</button>
+            <button class="btn danger" onclick="clearArena()">🗑️ Clear</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar">
+
+            <!-- 0. YOUR PET -->
+            <div class="card adopt-cta" id="adopt-card">
+                <div style="font-weight:800; font-size:13px;">⭐ Design your own animal and keep its family alive!</div>
+                <button class="btn gold big" onclick="openDesigner()">🐾 Adopt a pet</button>
+            </div>
+            <div class="card pet-card" id="pet-card" style="display:none;">
+                <div class="pet-head">
+                    <canvas id="pet-face" width="92" height="92"></canvas>
+                    <div style="flex:1; min-width:0;">
+                        <div class="pet-name" id="pet-name">—</div>
+                        <div class="pet-sub" id="pet-sub">—</div>
+                    </div>
+                    <button class="btn small" onclick="selectAgent(pet)" title="Show my pet's genes">🔬</button>
+                </div>
+                <div id="pet-energy"></div>
+                <div class="pet-grid num">
+                    <div><b id="pf-alive">0</b>family</div>
+                    <div><b id="pf-gen">1</b>gens</div>
+                    <div><b id="pf-babies">0</b>babies</div>
+                    <div><b id="pf-time">0:00</b>time</div>
+                </div>
+                <ul class="pet-log" id="pet-log"></ul>
+            </div>
+
+            <!-- 1. BRUSH TOOLS -->
+            <div class="card">
+                <div class="card-title">1. Add to the terrarium</div>
+                <div class="tool-grid">
+                    <button class="tool-btn active" id="tool-spider" style="--tc:var(--spider); --tg:rgba(255,64,129,0.35);" onclick="setTool('spider')">🕷️ Spider</button>
+                    <button class="tool-btn" id="tool-rat" style="--tc:var(--rat); --tg:rgba(0,229,255,0.35);" onclick="setTool('rat')">🐀 Rat</button>
+                    <button class="tool-btn" id="tool-food" style="--tc:var(--cheese); --tg:rgba(250,204,21,0.35);" onclick="setTool('food')">🧀 Cheese</button>
+                    <button class="tool-btn" id="tool-wall" style="--tc:#4ade80; --tg:rgba(74,222,128,0.3);" onclick="setTool('wall')">🪨 Rocks</button>
+                    <button class="tool-btn" id="tool-erase" style="--tc:#f87171; --tg:rgba(248,113,113,0.3);" onclick="setTool('erase')">🧽 Erase</button>
+                    <button class="tool-btn" id="tool-inspect" style="--tc:#facc15; --tg:rgba(250,204,21,0.3);" onclick="setTool('inspect')">🔬 Inspect</button>
+                </div>
+            </div>
+
+            <!-- 2. INDIVIDUAL AGENT INSPECTOR -->
+            <div class="card inspector" id="inspector-card" style="display:none;">
+                <div class="card-title" style="color:var(--cheese);">
+                    <span id="insp-title">Agent #0</span>
+                    <button class="btn small" onclick="selectAgent(null)">✕</button>
+                </div>
+                <div id="insp-body"></div>
+                <div id="insp-actions"></div>
+            </div>
+
+            <!-- 3. EVOLUTION TRACKER -->
+            <div class="card">
+                <div class="card-title"><span>2. Watch evolution</span><span id="lbl-span" class="num" style="text-transform:none; letter-spacing:0;"></span></div>
+                <div class="chart-tabs">
+                    <button class="chart-tab active" data-mode="pop" onclick="setChartMode('pop')">Count</button>
+                    <button class="chart-tab" data-mode="speed" onclick="setChartMode('speed')">Speed</button>
+                    <button class="chart-tab" data-mode="size" onclick="setChartMode('size')">Size</button>
+                    <button class="chart-tab" data-mode="sense" onclick="setChartMode('sense')">Vision</button>
+                    <button class="chart-tab" data-mode="smarts" onclick="setChartMode('smarts')">Smarts</button>
+                    <button class="chart-tab" data-mode="courage" onclick="setChartMode('courage')">Bravery</button>
+                </div>
+                <canvas id="chartCanvas"></canvas>
+                <div class="evo-stats num">
+                    <div class="evo-box" style="border-left:3px solid var(--spider);">
+                        <div style="color:var(--spider); font-weight:800;">🕷️ Spiders</div>
+                        <div id="avg-sp">—</div>
+                    </div>
+                    <div class="evo-box" style="border-left:3px solid var(--rat);">
+                        <div style="color:var(--rat); font-weight:800;">🐀 Rats</div>
+                        <div id="avg-rt">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. ENVIRONMENT -->
+            <div class="card">
+                <div class="card-title">3. Environment</div>
+
+                <div class="sl-group">
+                    <div class="sl-head"><span>🧀 Cheese rain</span><span class="sl-val" id="val-food">Medium</span></div>
+                    <input type="range" id="sl-food" min="0" max="10" step="1" value="5" oninput="onEnvChange()">
+                </div>
+
+                <div class="sl-group">
+                    <div class="sl-head"><span>🪰 Flies</span><span class="sl-val" id="val-fly">Medium</span></div>
+                    <input type="range" id="sl-fly" min="0" max="10" step="1" value="5" oninput="onEnvChange()">
+                </div>
+
+                <div class="sl-group">
+                    <div class="sl-head"><span>🕸️ Web stickiness</span><span class="sl-val" id="val-web">70%</span></div>
+                    <input type="range" id="sl-web" min="0" max="90" step="5" value="70" oninput="onEnvChange()">
+                </div>
+
+                <div class="sl-group">
+                    <div class="sl-head"><span>🧬 Mutation rate</span><span class="sl-val" id="val-mut">20%</span></div>
+                    <input type="range" id="sl-mut" min="0" max="50" step="2" value="20" oninput="onEnvChange()">
+                </div>
+
+                <div class="sl-group">
+                    <div class="sl-head"><span>⚡ Sim speed</span><span class="sl-val" id="val-spd">1.00×</span></div>
+                    <input type="range" id="sl-spd" min="0.5" max="4" step="0.25" value="1" oninput="onEnvChange()">
+                </div>
+
+                <label class="check-row">
+                    <input type="checkbox" id="chk-rescue" checked onchange="env.rescue = this.checked">
+                    🛟 Newcomers arrive if a species dies out
+                </label>
+                <label class="check-row">
+                    <input type="checkbox" id="chk-owl" checked onchange="env.owls = this.checked">
+                    🦉 An owl hunts at night
+                </label>
+            </div>
+
+            <!-- 5. RULES -->
+            <details class="card rules">
+                <summary><div class="card-title">📖 How it works</div></summary>
+                <ul>
+                    <li>⭐ <b>Adopt a pet</b>: design it, then keep its family going. When your pet dies, one of its babies carries on.</li>
+                    <li>🐀 Rats eat 🧀 cheese. 🕷️ Spiders eat rats and 🪰 flies.</li>
+                    <li>🪰 Flies buzz around the cheese and get stuck in webs.</li>
+                    <li>🌙 At night everyone sees less, and a 🦉 <b>owl</b> swoops on rats out in the open.</li>
+                    <li><b>2 spiders</b> together catch a rat, or just <b>1</b> if the rat is stuck in a 🕸️ web.</li>
+                    <li><b>3 rats</b> together can gang up and eat a spider!</li>
+                    <li>🪨 Rats can <b>hide next to rocks</b>, where spiders can't see them. But a hungry rat has to come out to find cheese.</li>
+                    <li>Hungry rats get slow, so spiders catch the weakest ones first.</li>
+                    <li>Eat enough and you have a baby. Babies look like their parent, with small random changes (<b>mutations</b>).</li>
+                    <li>Being <b>fast</b>, <b>big</b>, having good <b>vision</b> or being <b>smart</b> helps, but burns more energy.</li>
+                    <li>🧠 Smart rats steer around webs and notice the owl sooner. Smart spiders aim their webs better and set traps by the cheese.</li>
+                    <li>🦁 Brave animals take more risks. 🍽️ Hungry animals have babies sooner but burn energy faster.</li>
+                    <li>Big rats break free of webs more easily. Big spiders spin bigger webs.</li>
+                    <li>Each family has its own colour. Watch which families survive!</li>
+                </ul>
+            </details>
+
+        </aside>
+
+        <!-- MAIN PLAY AREA -->
+        <main class="stage">
+            <canvas id="simCanvas"></canvas>
+            <div class="toasts" id="toasts"></div>
+            <div class="paused-badge" id="paused-badge">⏸ Paused</div>
+            <div class="stage-hint"><b>2 spiders</b> catch a rat (1 if it's in a web) • <b>3 rats</b> eat a spider • Rats hide by <b>rocks</b> • 🦉 hunts at night</div>
+
+            <!-- Welcome -->
+            <div class="stage-card show" id="welcome-card">
+                <h2>🕷️ Web &amp; Whisker 🐀</h2>
+                <p>A little world of rats, spiders, flies and a night-time owl. Every baby is a tiny bit different, so the animals <b>evolve</b>.</p>
+                <p><b>Your job:</b> design a pet, release it, and see how many generations its family survives.</p>
+                <button class="btn gold big" onclick="openDesigner()">🐾 Adopt a pet</button>
+                <button class="linkish" onclick="hideCard('welcome-card')">or just watch the wild</button>
+            </div>
+
+            <!-- Family story (game over) -->
+            <div class="stage-card" id="story-card">
+                <h2 id="story-title">📜 The end of a family</h2>
+                <p id="story-text"></p>
+                <div class="story-stats num">
+                    <div><b id="st-gen">0</b>generations</div>
+                    <div><b id="st-babies">0</b>babies</div>
+                    <div><b id="st-time">0:00</b>survived</div>
+                </div>
+                <p id="story-best" style="color:var(--cheese); font-weight:700;"></p>
+                <button class="btn gold big" onclick="openDesigner(true)">🐾 Try another pet</button>
+                <button class="linkish" onclick="hideCard('story-card')">keep watching</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- PET DESIGNER -->
+    <div class="overlay" id="designer">
+        <div class="modal">
+            <h2>🐾 Design your pet</h2>
+            <div class="sub">Pick its strengths, but you only have <b>12 ability points</b>. Every choice has a trade-off!</div>
+            <div class="seg">
+                <button id="sp-rat" onclick="setDesignSpecies('rat')">🐀 Rat</button>
+                <button id="sp-spider" onclick="setDesignSpecies('spider')">🕷️ Spider</button>
+            </div>
+            <div class="design-top">
+                <canvas id="pet-preview" width="240" height="240"></canvas>
+                <div>
+                    <div class="field-label">Name</div>
+                    <div class="name-row">
+                        <input id="pet-name-input" maxlength="14" oninput="drawPreview()">
+                        <button class="btn" onclick="randomName()" title="Random name">🎲</button>
+                    </div>
+                    <div class="swatches" id="swatches"></div>
+                </div>
+            </div>
+            <div>
+                <div class="field-label"><span>Abilities</span><span class="points" id="points-left"></span></div>
+                <div id="ability-rows"></div>
+            </div>
+            <div>
+                <div class="field-label"><span>Personality</span><span class="points" style="color:var(--muted)">free, but it matters</span></div>
+                <div id="personality-rows"></div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeDesigner()">Cancel</button>
+                <button class="btn gold big" onclick="releasePet()">✨ Release into the terrarium</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // =========================================================================
+    // 1. SETTINGS & STATE
+    // =========================================================================
+    const CFG = {
+        maxPop: 150,
+        maxFood: 120,
+        foodEvery: 0.8,     // cheese rain: one piece per (foodEvery / slider) seconds
+        maxWebs: 50,
+        reproduceAt: 120,
+        matureAge: 4,
+        maxEnergy: 140,
+        safeStart: 10,      // a newly released pet family is safe for this many seconds
+        littermates: 3,
+        dayLength: 120,     // one full day + night, in sim-seconds
+        nightPart: 0.35,    // how much of it is night
+        nightVision: 0.7,   // everyone sees this much at the darkest point
+        fly: { max: 35, every: 1.4, life: [18, 30], meal: 10, snackBelow: 55, speed: 3.2 },
+        owl: { speed: 2.2, swoop: 6.5, sight: 260, catchR: 16, rest: [6, 10] },
+        rat: {
+            baseHue: 190, lightness: 55,
+            speed: [1.3, 4.2], size: [7, 15], sense: [70, 240], smarts: [0, 1], courage: [0, 1], appetite: [0, 1],
+            start: { speed: [2.0, 2.7], size: [9.5, 12], sense: [110, 160], smarts: [0.3, 0.7], courage: [0.3, 0.7], appetite: [0.3, 0.7] },
+            burn: { base: 0.7, speed: 0.17, size: 0.07, sense: 0.005, smarts: 0.6 },
+            cheese: 40,
+            weakBelow: 30, weakSpeed: 0.7,
+            hideGap: 10,
+            braveBelow: 45,     // below this energy, hunger wins over fear…
+            panicRange: 70,     // …unless a spider is this close
+            gangRange: 75       // rats only gang up on spiders that come this close
+        },
+        spider: {
+            baseHue: 335, lightness: 62,
+            speed: [1.0, 3.8], size: [6, 13], sense: [70, 240], smarts: [0, 1], courage: [0, 1], appetite: [0, 1],
+            start: { speed: [1.8, 2.4], size: [8, 10.5], sense: [110, 160], smarts: [0.3, 0.7], courage: [0.3, 0.7], appetite: [0.3, 0.7] },
+            burn: { base: 0.7, speed: 0.15, size: 0.06, sense: 0.005, smarts: 0.6 },
+            ratMeal: 60,
+            fullAt: 105,        // a spider this full rests instead of hunting
+            webCooldown: [5, 7.5],
+            loneWebCooldown: [2.5, 4],
+            trapChance: 0.25    // smart spiders set traps by the cheese
+        }
+    };
+
+    const GENES = ['speed', 'size', 'sense', 'smarts', 'courage', 'appetite'];
+    const env = { foodRate: 5, flyRate: 5, webSticky: 0.7, mutation: 0.2, simSpeed: 1, rescue: true, owls: true };
+
+    let tool = 'spider';
+    let paused = false;
+    let nextId = 1;
+    let selectedAgent = null;
+    let chartMode = 'pop';
+
+    let spiders = [], rats = [], foods = [], webs = [], walls = [], bursts = [], flies = [];
+    let owl = null;
+    let dayClock = CFG.dayLength * 0.08, night = 0, wasNight = false;
+    let flyTimer = 0;
+
+    // Your pet: the animal you follow. Its babies carry the family on.
+    let pet = null, petInfo = null;
+
+    // Evolution history (auto-compresses so the whole run always fits on the chart)
+    let history = [];
+    let sampleEvery = 1, sampleTimer = 0, simTime = 0;
+    let foodTimer = 0, uiTimer = 0, checkTimer = 0;
+    const everHad = { spider: false, rat: false };
+    const familiesSeen = { spider: 0, rat: 0 };
+    let genMilestone = 0;
+    const tally = { ratsCaught: 0, ratsStarved: 0, spidersEaten: 0, spidersStarved: 0, owlMeals: 0, fliesEaten: 0 };
+
+    const canvas = document.getElementById('simCanvas');
+    let ctx = canvas.getContext('2d');   // swapped briefly to draw pet portraits
+    const chartCanvas = document.getElementById('chartCanvas');
+    const chartCtx = chartCanvas.getContext('2d');
+    const bgCanvas = document.createElement('canvas');
+    let cw = 800, ch = 600, dpr = 1, stars = [];
+
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const listOf = species => species === 'spider' ? spiders : rats;
+
+    function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(200, rect.width);
+        ch = Math.max(200, rect.height);
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+
+        const cRect = chartCanvas.getBoundingClientRect();
+        chartCanvas.width = Math.floor(cRect.width * dpr);
+        chartCanvas.height = Math.floor(cRect.height * dpr);
+
+        drawBackground();
+        drawChart();
+        stars = Array.from({ length: Math.round((cw * ch) / 9000) }, () =>
+            ({ x: Math.random() * cw, y: Math.random() * ch, r: Math.random() < 0.2 ? 2 : 1, p: Math.random() * 6 }));
+        // keep everyone inside the (possibly smaller) arena
+        for (const a of [...spiders, ...rats]) { a.x = clamp(a.x, 20, cw - 20); a.y = clamp(a.y, 20, ch - 20); }
+    }
+    window.addEventListener('resize', resize);
+
+    // =========================================================================
+    // 2. AGENTS, GENES & MUTATION
+    // =========================================================================
+    function mutate(val, min, max) {
+        const delta = (Math.random() * 2 - 1) * env.mutation * (max - min) * 0.35;
+        return clamp(val + delta, min, max);
+    }
+
+    function agentColors(a) {
+        const C = CFG[a.species];
+        const h = a.hueAbs != null ? a.hueAbs : C.baseHue + a.hue;
+        a.color = `hsl(${h}, 90%, ${C.lightness}%)`;
+        a.light = `hsl(${h}, 95%, 82%)`;
+        a.dark = `hsl(${h}, 70%, 30%)`;
+        a.glow = `hsla(${h}, 90%, 60%, 0.16)`;
+    }
+
+    function createAgent(species, x, y, parent = null, force = false) {
+        const list = listOf(species);
+        if (list.length >= CFG.maxPop && !force) return null;
+        const C = CFG[species];
+        const gene = k => parent ? mutate(parent[k], C[k][0], C[k][1]) : rand(C.start[k][0], C.start[k][1]);
+        const id = nextId++;
+        const a = {
+            id, species,
+            gen: parent ? parent.gen + 1 : 1,
+            family: parent ? parent.family : id,
+            hue: parent ? clamp(parent.hue + (Math.random() * 2 - 1) * env.mutation * 12, -45, 45) : rand(-40, 40),
+            hueAbs: parent ? parent.hueAbs : null,
+            petFam: parent ? parent.petFam : false,
+            x, y,
+            vx: rand(-1, 1), vy: rand(-1, 1),
+            angle: Math.random() * Math.PI * 2,
+            energy: parent ? 0 : 80,
+            age: 0, babies: 0, score: 0, flies: 0,
+            walk: Math.random() * 10,
+            webCooldown: rand(1, 3),
+            stuck: false, danger: 0, mode: 'exploring'
+        };
+        for (const k of GENES) a[k] = gene(k);
+        agentColors(a);
+        list.push(a);
+        everHad[species] = true;
+        return a;
+    }
+
+    function haveBaby(a) {
+        const half = a.energy * 0.45;  // having a baby costs 10% of the energy
+        const child = createAgent(a.species, a.x + rand(-10, 10), a.y + rand(-10, 10), a);
+        if (!child) return;
+        a.energy = half;
+        child.energy = half;
+        a.babies++;
+        addBurst(child.x, child.y, a.color, 6);
+        if (a.petFam && petInfo) {
+            petInfo.babies++;
+            if (a === pet) petLog(`👶 had a baby! (baby #${a.babies})`);
+        }
+    }
+
+    function removeAgent(list, i, cause = 'scooped up by a giant hand') {
+        const a = list[i];
+        if (selectedAgent === a) selectAgent(null);
+        list.splice(i, 1);
+        if (a === pet) onPetDied(a, cause);
+    }
+
+    // hungry animals have babies sooner, but burn energy faster
+    const babyAt = a => CFG.reproduceAt + (0.5 - a.appetite) * 30;
+
+    function insideRock(x, y, extra) {
+        for (const w of walls) if (Math.hypot(w.x - x, w.y - y) < w.r + extra) return true;
+        return false;
+    }
+
+    function addFood(x, y) {
+        if (foods.length >= CFG.maxFood) return;
+        if (insideRock(x, y, 10)) return;  // rats couldn't reach it
+        foods.push({ x, y, r: 6, rot: rand(-0.6, 0.6) });
+    }
+
+    function addWall(x, y) {
+        if (walls.length >= 200) return;
+        for (const w of walls) if (Math.hypot(w.x - x, w.y - y) < 18) return;
+        const r = 17 + Math.random() * 4;
+        const sides = 7 + Math.floor(Math.random() * 3);
+        const verts = [];
+        for (let i = 0; i < sides; i++) {
+            const a = (i / sides) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+            const vr = r * (0.82 + Math.random() * 0.28);
+            verts.push({ x: Math.cos(a) * vr, y: Math.sin(a) * vr });
+        }
+        const moss = [];
+        const mossCount = 1 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < mossCount; i++) {
+            const ma = -Math.PI * 0.85 + Math.random() * Math.PI * 0.9;
+            const md = r * (0.35 + Math.random() * 0.38);
+            moss.push({ x: Math.cos(ma) * md, y: Math.sin(ma) * md, r: 3 + Math.random() * 4 });
+        }
+        const ca = Math.random() * Math.PI * 2;
+        const crack = {
+            x1: Math.cos(ca) * r * 0.15, y1: Math.sin(ca) * r * 0.15,
+            x2: Math.cos(ca + 0.4) * r * 0.55, y2: Math.sin(ca + 0.4) * r * 0.55
+        };
+        walls.push({ x, y, r, verts, moss, crack, shade: Math.floor(Math.random() * 18) });
+        foods = foods.filter(f => Math.hypot(f.x - x, f.y - y) >= r + 10);
+    }
+
+    function addBurst(x, y, color, count = 8) {
+        if (bursts.length > 400) return;
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = 60 + Math.random() * 150;
+            bursts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, color });
+        }
+    }
+
+    // =========================================================================
+    // 3. BEHAVIOUR & SIMULATION STEP
+    // =========================================================================
+    function keepInBoundsAndWalls(a) {
+        const pad = a.size + 4;
+        if (a.x < pad) { a.x = pad; a.vx = Math.abs(a.vx); }
+        if (a.x > cw - pad) { a.x = cw - pad; a.vx = -Math.abs(a.vx); }
+        if (a.y < pad) { a.y = pad; a.vy = Math.abs(a.vy); }
+        if (a.y > ch - pad) { a.y = ch - pad; a.vy = -Math.abs(a.vy); }
+
+        for (const w of walls) {
+            const dx = a.x - w.x, dy = a.y - w.y;
+            const minD = a.size + w.r * 0.92;
+            if (Math.abs(dx) > minD || Math.abs(dy) > minD) continue;
+            const dist = Math.hypot(dx, dy);
+            if (dist < minD && dist > 0.001) {
+                const nx = dx / dist, ny = dy / dist;
+                a.x = w.x + nx * minD;
+                a.y = w.y + ny * minD;
+                a.vx += nx * 1.2;
+                a.vy += ny * 1.2;
+            }
+        }
+    }
+
+    function moveAgent(a, ax, ay, maxSpd, sDt) {
+        a.vx += ax * sDt * 18;
+        a.vy += ay * sDt * 18;
+        const curSpd = Math.hypot(a.vx, a.vy);
+        if (curSpd > maxSpd) {
+            a.vx = (a.vx / curSpd) * maxSpd;
+            a.vy = (a.vy / curSpd) * maxSpd;
+        }
+        a.x += a.vx * sDt * 45;
+        a.y += a.vy * sDt * 45;
+        if (curSpd > 0.15) {
+            // smooth turning
+            const target = Math.atan2(a.vy, a.vx);
+            let diff = target - a.angle;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            a.angle += diff * Math.min(1, sDt * 12);
+        }
+        a.walk += Math.min(curSpd, maxSpd) * sDt * 7;
+        keepInBoundsAndWalls(a);
+    }
+
+    function burnEnergy(a, sDt) {
+        const B = CFG[a.species].burn;
+        // speed costs extra: going twice as fast burns about four times the energy
+        const hunger = 0.85 + 0.3 * a.appetite;
+        a.energy -= (B.base + a.speed * a.speed * B.speed + a.size * B.size + a.sense * B.sense + a.smarts * B.smarts) * hunger * sDt;
+    }
+
+    // =========================================================================
+    // 3b. DAY & NIGHT, FLIES, OWL
+    // =========================================================================
+    function updateDayNight(sDt) {
+        dayClock += sDt;
+        const t = (dayClock % CFG.dayLength) / CFG.dayLength;
+        const centre = 1 - CFG.nightPart / 2;
+        let dist = Math.abs(t - centre);
+        dist = Math.min(dist, 1 - dist);
+        night = clamp((CFG.nightPart / 2 + 0.04 - dist) / 0.08, 0, 1);
+        const isNight = night > 0.5;
+        if (isNight !== wasNight) {
+            wasNight = isNight;
+            if (isNight) toast('🌙 Night falls. Everyone sees less in the dark' + (env.owls ? '… and the owl is coming! 🦉' : '.'), '#818cf8');
+            else toast('☀️ Good morning!' + (env.owls ? ' The owl flies home.' : ''), 'var(--cheese)');
+        }
+    }
+
+    function spawnFly() {
+        if (flies.length >= CFG.fly.max) return;
+        let x, y;
+        if (foods.length && Math.random() < 0.75) {
+            const f = foods[Math.floor(Math.random() * foods.length)];
+            x = clamp(f.x + rand(-40, 40), 10, cw - 10);
+            y = clamp(f.y + rand(-40, 40), 10, ch - 10);
+        } else {
+            x = rand(20, cw - 20);
+            y = rand(20, ch - 20);
+        }
+        flies.push({ x, y, vx: rand(-2, 2), vy: rand(-2, 2), life: rand(CFG.fly.life[0], CFG.fly.life[1]), stuck: null, buzz: Math.random() * 10 });
+    }
+
+    function stepFlies(sDt) {
+        if (env.flyRate > 0) {
+            flyTimer += (sDt * env.flyRate) / 5;
+            while (flyTimer >= CFG.fly.every) { flyTimer -= CFG.fly.every; spawnFly(); }
+        }
+        for (let i = flies.length - 1; i >= 0; i--) {
+            const f = flies[i];
+            f.life -= sDt;
+            f.buzz += sDt * 40;
+            if (f.life <= 0) { flies.splice(i, 1); continue; }
+            if (f.stuck) {
+                if (webs.includes(f.stuck)) continue;
+                f.stuck = null; // the web faded away
+            }
+            // buzz around the nearest cheese
+            let ax = rand(-1.6, 1.6), ay = rand(-1.6, 1.6);
+            let best = null, bd = 160;
+            for (const c of foods) {
+                const d = Math.abs(c.x - f.x) + Math.abs(c.y - f.y);
+                if (d < bd) { bd = d; best = c; }
+            }
+            if (best) {
+                const dx = best.x - f.x, dy = best.y - f.y, d = Math.hypot(dx, dy) || 1;
+                const k = d > 30 ? 0.7 : -0.3;
+                ax += (dx / d) * k;
+                ay += (dy / d) * k;
+            }
+            f.vx += ax * sDt * 20;
+            f.vy += ay * sDt * 20;
+            const spd = Math.hypot(f.vx, f.vy);
+            if (spd > CFG.fly.speed) { f.vx *= CFG.fly.speed / spd; f.vy *= CFG.fly.speed / spd; }
+            f.x += f.vx * sDt * 45;
+            f.y += f.vy * sDt * 45;
+            if (f.x < 8 || f.x > cw - 8) { f.vx *= -1; f.x = clamp(f.x, 8, cw - 8); }
+            if (f.y < 8 || f.y > ch - 8) { f.vy *= -1; f.y = clamp(f.y, 8, ch - 8); }
+            for (const wb of webs) {
+                const dx = f.x - wb.x, dy = f.y - wb.y;
+                if (dx * dx + dy * dy < wb.r * wb.r * 0.8) { f.stuck = wb; break; }
+            }
+        }
+    }
+
+    function stepOwl(sDt) {
+        const O = CFG.owl;
+        if (!owl && env.owls && night > 0.6 && rats.length) {
+            const left = Math.random() < 0.5;
+            owl = { x: left ? -40 : cw + 40, y: rand(60, ch - 60), vx: 0, vy: 0, angle: left ? 0 : Math.PI,
+                    state: 'circling', target: null, timer: 3, wp: null, flap: 0 };
+        }
+        if (!owl) return;
+        owl.timer -= sDt;
+        owl.flap += sDt * (owl.state === 'swoop' ? 3 : 7);
+        if ((!env.owls || night < 0.3) && owl.state !== 'leaving') { owl.state = 'leaving'; owl.target = null; }
+
+        let tx = null, ty = null, spd = O.speed;
+        if (owl.state === 'leaving') {
+            tx = owl.x < cw / 2 ? -100 : cw + 100;
+            ty = owl.y;
+            if (owl.x < -60 || owl.x > cw + 60) { owl = null; return; }
+        } else if (owl.state === 'swoop') {
+            const r = owl.target;
+            if (!rats.includes(r) || r.hidden || r.safe > 0) {
+                if (r === pet) petLog('🦉 The owl swooped… and missed!');
+                owl.state = 'circling';
+                owl.target = null;
+                owl.timer = rand(2, 4);
+            } else {
+                tx = r.x; ty = r.y; spd = O.swoop;
+                if (Math.hypot(r.x - owl.x, r.y - owl.y) < O.catchR + r.size) {
+                    addBurst(r.x, r.y, r.color, 14);
+                    tally.owlMeals++;
+                    removeAgent(rats, rats.indexOf(r), 'snatched by the owl');
+                    owl.state = 'circling';
+                    owl.target = null;
+                    owl.timer = rand(O.rest[0], O.rest[1]);
+                }
+            }
+        }
+        if (owl.state === 'circling') {
+            if (!owl.wp || Math.hypot(owl.wp.x - owl.x, owl.wp.y - owl.y) < 40) owl.wp = { x: rand(80, cw - 80), y: rand(80, ch - 80) };
+            tx = owl.wp.x; ty = owl.wp.y;
+            if (owl.timer <= 0) {
+                // look for a rat out in the open (weak ones are easier)
+                let best = null, bd = O.sight;
+                for (const r of rats) {
+                    if (r.hidden || r.safe > 0) continue;
+                    const d = Math.hypot(r.x - owl.x, r.y - owl.y) * (r.energy < CFG.rat.weakBelow ? 0.7 : 1);
+                    if (d < bd) { bd = d; best = r; }
+                }
+                if (best) { owl.state = 'swoop'; owl.target = best; }
+                else owl.timer = 0.5;
+            }
+        }
+        if (tx == null) return;
+        const dx = tx - owl.x, dy = ty - owl.y, d = Math.hypot(dx, dy) || 1;
+        const turn = Math.min(1, sDt * (owl.state === 'swoop' ? 5 : 1.4));
+        owl.vx += ((dx / d) * spd - owl.vx) * turn;
+        owl.vy += ((dy / d) * spd - owl.vy) * turn;
+        owl.x += owl.vx * sDt * 45;
+        owl.y += owl.vy * sDt * 45;
+        owl.angle = Math.atan2(owl.vy, owl.vx);
+    }
+
+    function stepSimulation(dt) {
+        const sDt = dt * env.simSpeed;
+        simTime += sDt;
+        updateDayNight(sDt);
+        const vis = 1 - (1 - CFG.nightVision) * night;   // everyone sees less at night
+
+        // Cheese rain
+        if (env.foodRate > 0) {
+            foodTimer += sDt * env.foodRate;
+            while (foodTimer >= CFG.foodEvery) {
+                foodTimer -= CFG.foodEvery;
+                addFood(30 + Math.random() * (cw - 60), 30 + Math.random() * (ch - 60));
+            }
+        }
+
+        for (let i = webs.length - 1; i >= 0; i--) {
+            webs[i].life -= sDt / 12;
+            if (webs[i].life <= 0) webs.splice(i, 1);
+        }
+
+        stepFlies(sDt);
+        stepOwl(sDt);
+
+        // --- RATS ---
+        for (let i = rats.length - 1; i >= 0; i--) {
+            const r = rats[i];
+            r.age += sDt;
+            if (r.safe > 0) r.safe -= sDt;
+            const sense = r.sense * vis;
+
+            // Stuck in a web? Big rats break free more easily.
+            r.stuck = false;
+            let slow = 1;
+            for (const wb of webs) {
+                const dx = r.x - wb.x, dy = r.y - wb.y;
+                if (dx * dx + dy * dy < wb.r * wb.r) {
+                    r.stuck = true;
+                    const strength = (r.size - CFG.rat.size[0]) / (CFG.rat.size[1] - CFG.rat.size[0]);
+                    slow = 1 - env.webSticky * (1 - 0.55 * strength);
+                    break;
+                }
+            }
+
+            // Hiding next to rocks? Spiders and owls can't see or catch a hidden rat.
+            r.hidden = false;
+            let rock = null, rockD = sense;
+            for (const w of walls) {
+                const dx = w.x - r.x, dy = w.y - r.y;
+                if (Math.abs(dx) > rockD || Math.abs(dy) > rockD) continue;
+                const d = Math.hypot(dx, dy);
+                if (d < w.r + r.size + CFG.rat.hideGap) r.hidden = true;
+                if (d < rockD) { rockD = d; rock = w; }
+            }
+
+            // Friends nearby
+            let allies = 0, cx = 0, cy = 0;
+            for (const o of rats) {
+                if (o === r) continue;
+                const dx = o.x - r.x, dy = o.y - r.y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < 70 * 70) { allies++; cx += o.x; cy += o.y; }
+            }
+
+            // Spiders nearby
+            const touching = [];
+            let nearest = null, bestD = sense;
+            let fleeX = 0, fleeY = 0;
+            for (const sp of spiders) {
+                const dx = r.x - sp.x, dy = r.y - sp.y;
+                if (Math.abs(dx) > sense || Math.abs(dy) > sense) continue;
+                const d = Math.hypot(dx, dy);
+                if (d < r.size + sp.size + 4) touching.push(sp);
+                if (d < bestD) { bestD = d; nearest = sp; }
+                if (d < sense && d > 0.01) {
+                    const w = (1 - d / sense) * 2;
+                    fleeX += (dx / d) * w;
+                    fleeY += (dy / d) * w;
+                }
+            }
+            r.danger = touching.length;
+
+            // The owl! Smart rats notice it from further away.
+            let owlNear = false;
+            if (owl && owl.state !== 'leaving') {
+                const dx = r.x - owl.x, dy = r.y - owl.y, d = Math.hypot(dx, dy) || 1;
+                const notice = sense * (0.5 + 0.8 * r.smarts) * (owl.state === 'swoop' ? 1.3 : 1);
+                if (d < notice) {
+                    owlNear = true;
+                    fleeX += (dx / d) * 1.5;
+                    fleeY += (dy / d) * 1.5;
+                }
+            }
+
+            // Personality: brave and hungry rats come out sooner; careful ones panic from further away
+            const braveBelow = CFG.rat.braveBelow + (r.courage - 0.5) * 30 + (r.appetite - 0.5) * 20;
+            const panicRange = CFG.rat.panicRange + (0.5 - r.courage) * 60;
+            const scared = (nearest && (r.energy > braveBelow || bestD < panicRange)) ||
+                           (owlNear && (r.energy > braveBelow * 0.6 || owl.state === 'swoop'));
+
+            // CAUGHT! 2 spiders, or 1 if the rat is stuck in a web
+            if (!r.hidden && !(r.safe > 0) && touching.length >= (r.stuck ? 1 : 2)) {
+                addBurst(r.x, r.y, r.color, 14);
+                const share = CFG.spider.ratMeal / touching.length;
+                for (const sp of touching) {
+                    sp.energy = Math.min(CFG.maxEnergy, sp.energy + share);
+                    sp.score++;
+                    if (sp === pet) petLog(touching.length > 1 ? '🐀 caught a rat with a friend!' : '🐀 caught a rat in a web!');
+                }
+                tally.ratsCaught++;
+                removeAgent(rats, i, touching.length > 1 ? 'caught by two spiders' : 'caught in a spider web');
+                continue;
+            }
+
+            let ax = rand(-0.22, 0.22), ay = rand(-0.22, 0.22);
+            const bold = allies >= (r.courage > 0.75 ? 1 : 2) && r.energy > 55;
+
+            if (bold && nearest && bestD < CFG.rat.gangRange && (nearest.allies || 0) <= 1) {
+                // Gang up on a lone spider
+                const dx = nearest.x - r.x, dy = nearest.y - r.y;
+                const d = Math.hypot(dx, dy) || 1;
+                ax += (dx / d) * 1.2;
+                ay += (dy / d) * 1.2;
+                r.mode = 'ganging up!';
+            } else if (scared && r.hidden) {
+                // safe among the rocks: keep still and wait
+                r.vx *= 0.9; r.vy *= 0.9;
+                ax *= 0.3; ay *= 0.3;
+                r.mode = owlNear ? 'hiding from the owl' : 'hiding in the rocks';
+            } else if (scared) {
+                ax += fleeX * 1.5;
+                ay += fleeY * 1.5;
+                if (rock) { // run for cover
+                    const dx = rock.x - r.x, dy = rock.y - r.y, d = Math.hypot(dx, dy) || 1;
+                    ax += (dx / d) * 1.3;
+                    ay += (dy / d) * 1.3;
+                }
+                if (allies && !owlNear) { // safety in numbers (not from an owl!)
+                    const dx = cx / allies - r.x, dy = cy / allies - r.y, d = Math.hypot(dx, dy) || 1;
+                    ax += (dx / d) * 0.3;
+                    ay += (dy / d) * 0.3;
+                }
+                r.mode = r.stuck ? 'stuck in a web!' : owlNear ? 'running from the owl!' : rock ? 'running for cover' : 'running away';
+            } else {
+                let food = null, bestFD = sense * 1.4;
+                for (const f of foods) {
+                    const dx = f.x - r.x, dy = f.y - r.y;
+                    if (Math.abs(dx) > bestFD || Math.abs(dy) > bestFD) continue;
+                    const d = Math.hypot(dx, dy);
+                    if (d < bestFD) { bestFD = d; food = f; }
+                }
+                if (food) {
+                    const dx = food.x - r.x, dy = food.y - r.y, d = Math.hypot(dx, dy) || 1;
+                    ax += (dx / d) * 0.95;
+                    ay += (dy / d) * 0.95;
+                    r.mode = nearest || owlNear ? 'too hungry to hide!' : 'going for cheese';
+                } else {
+                    r.mode = r.stuck ? 'stuck in a web!' : 'exploring';
+                }
+            }
+
+            // Smart rats see webs and steer around them
+            if (!r.stuck && r.smarts > 0.15) {
+                for (const wb of webs) {
+                    const dx = r.x - wb.x, dy = r.y - wb.y;
+                    const reach = wb.r + 10 + 50 * r.smarts;
+                    if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
+                    const d = Math.hypot(dx, dy);
+                    if (d < reach && d > 0.01) {
+                        const k = (1 - d / reach) * 2.2 * r.smarts;
+                        ax += (dx / d) * k;
+                        ay += (dy / d) * k;
+                    }
+                }
+            }
+
+            // hungry rats get weak and slow, so spiders catch the weakest
+            const weak = r.energy < CFG.rat.weakBelow ? CFG.rat.weakSpeed : 1;
+            moveAgent(r, ax, ay, r.speed * slow * weak, sDt);
+
+            for (let fi = foods.length - 1; fi >= 0; fi--) {
+                const f = foods[fi];
+                const dx = f.x - r.x, dy = f.y - r.y, rr = r.size + f.r + 2;
+                if (dx * dx + dy * dy < rr * rr) {
+                    foods.splice(fi, 1);
+                    r.energy = Math.min(CFG.maxEnergy, r.energy + CFG.rat.cheese);
+                    r.score++;
+                    addBurst(f.x, f.y, '#facc15', 4);
+                }
+            }
+
+            burnEnergy(r, sDt);
+            if (r.energy >= babyAt(r) && r.age > CFG.matureAge) haveBaby(r);
+            if (r.energy <= 0) { tally.ratsStarved++; addBurst(r.x, r.y, '#64748b', 5); removeAgent(rats, i, 'too hungry to go on'); }
+        }
+
+        // --- SPIDERS ---
+        for (let i = spiders.length - 1; i >= 0; i--) {
+            const sp = spiders[i];
+            sp.age += sDt;
+            if (sp.safe > 0) sp.safe -= sDt;
+            sp.webCooldown -= sDt;
+            const sense = sp.sense * vis;
+            const hungry = sp.energy < CFG.spider.fullAt;
+
+            // Rats nearby
+            const touching = [];
+            let target = null, bestScore = Infinity;
+            let gangX = 0, gangY = 0, gang = 0;
+            for (const r of rats) {
+                const dx = r.x - sp.x, dy = r.y - sp.y;
+                if (Math.abs(dx) > sense || Math.abs(dy) > sense) continue;
+                const d = Math.hypot(dx, dy);
+                if (d < sp.size + r.size + 6) touching.push(r);
+                if (d < 85) { gang++; gangX += r.x; gangY += r.y; }
+                // stuck rats look extra tasty
+                const score = r.stuck ? d * 0.5 : d;
+                if (!r.hidden && d < sense && score < bestScore) { bestScore = score; target = r; }
+            }
+            sp.danger = touching.length;
+
+            // EATEN! 3 rats gang up on a spider
+            if (touching.length >= 3 && !(sp.safe > 0)) {
+                addBurst(sp.x, sp.y, sp.color, 14);
+                const share = 60 / touching.length;
+                for (const r of touching) {
+                    r.energy = Math.min(CFG.maxEnergy, r.energy + share);
+                    r.score++;
+                    if (r === pet) petLog('⚔️ helped gang up on a spider!');
+                }
+                tally.spidersEaten++;
+                removeAgent(spiders, i, 'eaten by a gang of rats');
+                continue;
+            }
+
+            // Flies nearby (ones stuck in webs are easy)
+            // (a fly is only a snack: it keeps a hungry spider alive, but it takes rats to raise babies)
+            let fly = null, flyI = -1, flyD = sense;
+            if (sp.energy < CFG.fly.snackBelow) {
+                for (let k = 0; k < flies.length; k++) {
+                    const f = flies[k];
+                    const dx = f.x - sp.x, dy = f.y - sp.y;
+                    if (Math.abs(dx) > flyD || Math.abs(dy) > flyD) continue;
+                    const d = Math.hypot(dx, dy) * (f.stuck ? 0.6 : 1);
+                    if (d < flyD) { flyD = d; fly = f; flyI = k; }
+                }
+                if (fly && Math.hypot(fly.x - sp.x, fly.y - sp.y) < sp.size + 6 && (fly.stuck || Math.random() < 3 * sDt)) {
+                    flies.splice(flyI, 1);
+                    sp.energy = Math.min(CFG.maxEnergy, sp.energy + CFG.fly.meal);
+                    sp.flies++;
+                    tally.fliesEaten++;
+                    addBurst(fly.x, fly.y, '#94a3b8', 4);
+                    if (sp === pet) petLog('🪰 snacked on a fly');
+                    fly = null;
+                }
+            }
+
+            // Pack: stay loosely together, but not on top of each other
+            // (the pull is averaged, so a big pack doesn't collapse into one ball)
+            let pullX = 0, pullY = 0, pulls = 0, pushX = 0, pushY = 0, allies = 0;
+            const personal = sp.size * 2 + 12;
+            for (const o of spiders) {
+                if (o === sp) continue;
+                const dx = o.x - sp.x, dy = o.y - sp.y;
+                if (Math.abs(dx) > 95 || Math.abs(dy) > 95) continue;
+                const d = Math.hypot(dx, dy);
+                if (d < 60) allies++;
+                if (d < personal && d > 0.01) {
+                    const k = (1 - d / personal) * 3;
+                    pushX -= (dx / d) * k;
+                    pushY -= (dy / d) * k;
+                } else if (d < 95) {
+                    pullX += dx / d; pullY += dy / d; pulls++;
+                }
+            }
+            const packX = (pulls ? pullX / pulls : 0) * 0.3 + pushX;
+            const packY = (pulls ? pullY / pulls : 0) * 0.3 + pushY;
+            sp.allies = allies;
+
+            let ax = rand(-0.25, 0.25), ay = rand(-0.25, 0.25);
+            // brave spiders stand up to bigger rat gangs
+            const backOffAt = sp.courage > 0.75 ? 4 : sp.courage < 0.25 ? 2 : 3;
+
+            if (gang >= backOffAt && allies < 2) {
+                // Too many rats! Back off.
+                const dx = sp.x - gangX / gang, dy = sp.y - gangY / gang, d = Math.hypot(dx, dy) || 1;
+                ax += (dx / d) * 1.6;
+                ay += (dy / d) * 1.6;
+                sp.mode = 'avoiding a rat gang';
+            } else if (target && hungry) {
+                const dx = target.x - sp.x, dy = target.y - sp.y;
+                const d = Math.hypot(dx, dy) || 1;
+                ax += (dx / d) * 1.25 + packX;
+                ay += (dy / d) * 1.25 + packY;
+                sp.mode = target.stuck ? 'pouncing!' : 'hunting';
+
+                // Spin a web in the rat's path (smart spiders aim further ahead)
+                if (sp.webCooldown <= 0 && d < 90 && webs.length < CFG.maxWebs) {
+                    const lead = 4 + 26 * sp.smarts;
+                    spinWeb(sp, target.x + target.vx * lead, target.y + target.vy * lead);
+                    const cd = allies === 0 ? CFG.spider.loneWebCooldown : CFG.spider.webCooldown;
+                    sp.webCooldown = rand(cd[0], cd[1]);
+                }
+            } else if (fly) {
+                const dx = fly.x - sp.x, dy = fly.y - sp.y, d = Math.hypot(dx, dy) || 1;
+                ax += (dx / d) * 1.0 + packX * 0.5;
+                ay += (dy / d) * 1.0 + packY * 0.5;
+                sp.mode = fly.stuck ? 'collecting a fly from a web' : 'chasing a fly';
+            } else {
+                ax += packX;
+                ay += packY;
+                sp.mode = target ? 'full, resting' : 'exploring';
+                // Smart spiders set traps next to the cheese, where rats and flies come
+                if (hungry && sp.webCooldown <= 0 && webs.length < CFG.maxWebs) {
+                    const nearCheese = foods.some(f => Math.abs(f.x - sp.x) + Math.abs(f.y - sp.y) < 70);
+                    if (nearCheese && Math.random() < sp.smarts * CFG.spider.trapChance) {
+                        spinWeb(sp, sp.x, sp.y);
+                        sp.mode = 'setting a trap';
+                        sp.webCooldown = rand(CFG.spider.webCooldown[0], CFG.spider.webCooldown[1]);
+                    } else if (nearCheese) {
+                        sp.webCooldown = rand(1, 2);
+                    }
+                }
+            }
+
+            moveAgent(sp, ax, ay, sp.speed, sDt);
+            burnEnergy(sp, sDt);
+            if (sp.energy >= babyAt(sp) && sp.age > CFG.matureAge) haveBaby(sp);
+            if (sp.energy <= 0) { tally.spidersStarved++; addBurst(sp.x, sp.y, '#64748b', 5); removeAgent(spiders, i, 'too hungry to go on'); }
+        }
+
+        watchPet();
+
+        // Extinctions, newcomers & milestones (once per sim-second)
+        checkTimer += sDt;
+        if (checkTimer >= 1) {
+            checkTimer = 0;
+            checkEvents();
+        }
+
+        // History for the chart
+        sampleTimer += sDt;
+        if (sampleTimer >= sampleEvery) {
+            sampleTimer = 0;
+            recordHistory();
+        }
+    }
+
+    function spinWeb(sp, x, y) {
+        webs.push({ x, y, r: 16 + sp.size * 1.7, life: 1, spin: Math.random() * Math.PI });
+    }
+
+    function stepParticles(dt) {
+        for (let i = bursts.length - 1; i >= 0; i--) {
+            const b = bursts[i];
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.vx *= 0.92; b.vy *= 0.92;
+            b.life -= dt * 2.2;
+            if (b.life <= 0) bursts.splice(i, 1);
+        }
+    }
+
+    function countFamilies(list) {
+        return new Set(list.map(a => a.family)).size;
+    }
+
+    function checkEvents() {
+        for (const species of ['spider', 'rat']) {
+            const list = listOf(species);
+            const icon = species === 'spider' ? '🕷️' : '🐀';
+            const name = species === 'spider' ? 'Spiders' : 'Rats';
+            const color = species === 'spider' ? 'var(--spider)' : 'var(--rat)';
+
+            if (list.length === 0 && everHad[species]) {
+                everHad[species] = false;
+                if (env.rescue) {
+                    for (let k = 0; k < 6; k++) {
+                        const edge = Math.floor(Math.random() * 4);
+                        const x = edge === 0 ? 30 : edge === 1 ? cw - 30 : rand(30, cw - 30);
+                        const y = edge === 2 ? 30 : edge === 3 ? ch - 30 : rand(30, ch - 30);
+                        const a = createAgent(species, x, y);
+                        if (a) a.safe = CFG.safeStart;   // give newcomers a moment to settle in
+                    }
+                    toast(`💀 ${name} died out! ${icon} 6 newcomers wandered in from outside.`, color);
+                } else {
+                    toast(`💀 ${name} went extinct!`, color);
+                }
+                familiesSeen[species] = 0;
+                continue;
+            }
+
+            // One family took over
+            const fam = countFamilies(list);
+            if (familiesSeen[species] > 1 && fam === 1 && list.length >= 5) {
+                toast(`👑 One ${species} family has taken over! Every ${species} is now a descendant of #${list[0].family}.`, color);
+            }
+            familiesSeen[species] = fam;
+        }
+
+        if (pet && petInfo) {
+            const fam = listOf(pet.species).filter(a => a.petFam);
+            petInfo.alive = fam.length;
+            petInfo.maxAlive = Math.max(petInfo.maxAlive, fam.length);
+            for (const a of fam) petInfo.maxGen = Math.max(petInfo.maxGen, a.gen);
+            for (const m of [5, 10, 25, 50, 100]) {
+                if (fam.length >= m && petInfo.sizeMilestone < m) {
+                    petInfo.sizeMilestone = m;
+                    petLog(`🎉 The family has grown to ${m}!`);
+                    toast(`🎉 The ${petInfo.baseName} family has grown to ${m}!`, 'var(--cheese)');
+                }
+            }
+        }
+
+        let maxG = 1;
+        for (const a of spiders) if (a.gen > maxG) maxG = a.gen;
+        for (const a of rats) if (a.gen > maxG) maxG = a.gen;
+        const milestones = [5, 10, 20, 30, 50, 75, 100, 150, 200];
+        for (const m of milestones) {
+            if (maxG >= m && genMilestone < m) {
+                genMilestone = m;
+                toast(`🧬 Generation ${m}! That's ${m - 1} rounds of babies since the first animals.`, 'var(--green)');
+            }
+        }
+    }
+
+    function traitAvg(list, k) {
+        return list.length ? list.reduce((s, a) => s + a[k], 0) / list.length : null;
+    }
+
+    function recordHistory() {
+        history.push({
+            sp: spiders.length, rt: rats.length,
+            spSpeed: traitAvg(spiders, 'speed'), rtSpeed: traitAvg(rats, 'speed'),
+            spSize: traitAvg(spiders, 'size'), rtSize: traitAvg(rats, 'size'),
+            spSense: traitAvg(spiders, 'sense'), rtSense: traitAvg(rats, 'sense'),
+            spSmarts: traitAvg(spiders, 'smarts'), rtSmarts: traitAvg(rats, 'smarts'),
+            spCourage: traitAvg(spiders, 'courage'), rtCourage: traitAvg(rats, 'courage')
+        });
+        if (history.length > 240) {
+            // squash pairs together so the whole story still fits
+            const merged = [];
+            for (let i = 0; i + 1 < history.length; i += 2) {
+                const a = history[i], b = history[i + 1], m = {};
+                for (const k in a) m[k] = a[k] == null ? b[k] : b[k] == null ? a[k] : (a[k] + b[k]) / 2;
+                merged.push(m);
+            }
+            history = merged;
+            sampleEvery *= 2;
+        }
+        drawChart();
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function drawBackground() {
+        bgCanvas.width = canvas.width;
+        bgCanvas.height = canvas.height;
+        const b = bgCanvas.getContext('2d');
+        b.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const g = b.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+        g.addColorStop(0, '#0f1724');
+        g.addColorStop(1, '#04060a');
+        b.fillStyle = g;
+        b.fillRect(0, 0, cw, ch);
+        // soil specks
+        for (let i = 0; i < (cw * ch) / 900; i++) {
+            b.fillStyle = `rgba(${120 + Math.random() * 60}, ${110 + Math.random() * 40}, 90, ${0.03 + Math.random() * 0.05})`;
+            b.beginPath();
+            b.arc(Math.random() * cw, Math.random() * ch, 0.6 + Math.random() * 1.6, 0, Math.PI * 2);
+            b.fill();
+        }
+        b.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        b.lineWidth = 1;
+        b.beginPath();
+        for (let x = 0; x < cw; x += 40) { b.moveTo(x, 0); b.lineTo(x, ch); }
+        for (let y = 0; y < ch; y += 40) { b.moveTo(0, y); b.lineTo(cw, y); }
+        b.stroke();
+    }
+
+    function drawRockWall(w) {
+        ctx.save();
+        ctx.translate(w.x, w.y);
+        const path = (sx, sy, k) => {
+            ctx.beginPath();
+            w.verts.forEach((v, i) => i === 0 ? ctx.moveTo(v.x * k + sx, v.y * k + sy) : ctx.lineTo(v.x * k + sx, v.y * k + sy));
+            ctx.closePath();
+        };
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+        path(3, 5, 1); ctx.fill();
+
+        const grad = ctx.createLinearGradient(-w.r, -w.r, w.r, w.r);
+        const s = w.shade;
+        grad.addColorStop(0, `rgb(${74 + s}, ${86 + s}, ${106 + s})`);
+        grad.addColorStop(0.55, `rgb(${44 + s}, ${53 + s}, ${69 + s})`);
+        grad.addColorStop(1, `rgb(${24 + s}, ${30 + s}, ${42 + s})`);
+        path(0, 0, 1);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        path(-2, -2, 0.68);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(w.crack.x1, w.crack.y1);
+        ctx.lineTo(w.crack.x2, w.crack.y2);
+        ctx.strokeStyle = 'rgba(10, 14, 22, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        for (const m of w.moss) {
+            ctx.beginPath();
+            ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.52)';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(m.x - 1, m.y - 1, m.r * 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(134, 239, 172, 0.45)';
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawWeb(wb) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, wb.life * 1.6) * 0.5;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.translate(wb.x, wb.y);
+        ctx.rotate(wb.spin);
+        ctx.beginPath();
+        const spokes = 8;
+        for (let k = 0; k < spokes; k++) {
+            const a = (k / spokes) * Math.PI * 2;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * wb.r, Math.sin(a) * wb.r);
+        }
+        for (const ring of [0.35, 0.65, 0.95]) {
+            for (let k = 0; k <= spokes; k++) {
+                const a = (k / spokes) * Math.PI * 2;
+                const x = Math.cos(a) * wb.r * ring, y = Math.sin(a) * wb.r * ring;
+                k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawCheese(f) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+        ctx.beginPath();
+        ctx.arc(0, 0, f.r * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-f.r, f.r * 0.8);
+        ctx.lineTo(f.r * 1.1, f.r * 0.8);
+        ctx.lineTo(f.r * 0.6, -f.r * 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ca8a04';
+        ctx.beginPath();
+        ctx.arc(0.2 * f.r, 0.25 * f.r, 1.4, 0, Math.PI * 2);
+        ctx.arc(0.55 * f.r, -0.3 * f.r, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function agentAlpha(a) {
+        // hungry animals fade, hidden rats are see-through
+        return (0.45 + 0.55 * clamp(a.energy / 35, 0, 1)) * (a.hidden ? 0.55 : 1);
+    }
+
+    function drawRat(r) {
+        const s = r.size * Math.min(1, 0.6 + r.age * 0.2);
+        ctx.save();
+        ctx.translate(r.x, r.y);
+        ctx.globalAlpha = agentAlpha(r);
+
+        if (r.stuck) {
+            ctx.beginPath();
+            ctx.arc(0, 0, s + 7, 0, Math.PI * 2);
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        } else if (r.danger > 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, s + 7, 0, Math.PI * 2);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        ctx.rotate(r.angle);
+
+        ctx.fillStyle = r.glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // tail
+        const wag = Math.sin(r.walk * 1.3) * s * 0.5;
+        ctx.strokeStyle = r.light;
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.9, 0);
+        ctx.bezierCurveTo(-s * 1.5, wag, -s * 1.9, -wag, -s * 2.5, wag * 0.6);
+        ctx.stroke();
+
+        // body + head
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.ellipse(-s * 0.1, 0, s * 1.0, s * 0.66, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(s * 0.5, -s * 0.45);
+        ctx.quadraticCurveTo(s * 1.55, 0, s * 0.5, s * 0.45);
+        ctx.fill();
+
+        // ears
+        for (const side of [-1, 1]) {
+            ctx.fillStyle = r.color;
+            ctx.beginPath();
+            ctx.arc(s * 0.5, side * s * 0.48, s * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fbcfe8';
+            ctx.beginPath();
+            ctx.arc(s * 0.5, side * s * 0.48, s * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        // eyes & nose
+        ctx.fillStyle = '#0b1020';
+        ctx.beginPath();
+        ctx.arc(s * 0.85, -s * 0.18, 1.4, 0, Math.PI * 2);
+        ctx.arc(s * 0.85, s * 0.18, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(s * 1.32, 0, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawSpider(sp) {
+        const s = sp.size * Math.min(1, 0.6 + sp.age * 0.2);
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        ctx.globalAlpha = agentAlpha(sp);
+
+        if (sp.danger > 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, s + 9, 0, Math.PI * 2);
+            ctx.strokeStyle = sp.danger >= 2 ? '#ef4444' : '#00e5ff';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+        }
+
+        ctx.rotate(sp.angle);
+
+        ctx.fillStyle = sp.glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, s * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        // legs with knees, stepping as it walks
+        ctx.strokeStyle = sp.light;
+        ctx.lineWidth = 1.4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
+            for (let leg = 0; leg < 4; leg++) {
+                const base = side * (0.55 + leg * 0.5);
+                const swing = Math.sin(sp.walk + leg * 1.6 + (side > 0 ? Math.PI : 0)) * 0.22;
+                const a = base + swing;
+                const kx = Math.cos(a) * s * 1.05, ky = Math.sin(a) * s * 1.05 + side * s * 0.35;
+                const fx = Math.cos(a + side * 0.2) * s * 1.95, fy = Math.sin(a + side * 0.2) * s * 1.95;
+                ctx.beginPath();
+                ctx.moveTo(s * 0.15, 0);
+                ctx.lineTo(kx, ky);
+                ctx.lineTo(fx, fy);
+                ctx.stroke();
+            }
+        }
+
+        // abdomen + head
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(-s * 0.45, 0, s * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sp.dark;
+        ctx.beginPath();
+        ctx.ellipse(-s * 0.5, 0, s * 0.32, s * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(s * 0.42, 0, s * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffeb3b';
+        ctx.beginPath();
+        ctx.arc(s * 0.68, -s * 0.16, 1.5, 0, Math.PI * 2);
+        ctx.arc(s * 0.68, s * 0.16, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawFly(f) {
+        const wob = f.stuck ? Math.sin(f.buzz) * 1.2 : 0;
+        ctx.save();
+        ctx.translate(f.x + wob, f.y);
+        ctx.rotate(Math.atan2(f.vy, f.vx));
+        const flap = f.stuck ? 0.5 : 0.6 + Math.abs(Math.sin(f.buzz)) * 0.6;
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(-1, -2.6 * flap, 2.6, 1.6, -0.5, 0, Math.PI * 2);
+        ctx.ellipse(-1, 2.6 * flap, 2.6, 1.6, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 3, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(2.2, -0.9, 0.9, 0, Math.PI * 2);
+        ctx.arc(2.2, 0.9, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawOwl(o) {
+        const span = o.state === 'swoop' ? 0.6 : 0.88 + Math.sin(o.flap) * 0.14;
+        // broad wings seen from above, with feathered tips
+        const wingPath = side => {
+            const k = side * span;
+            ctx.beginPath();
+            ctx.moveTo(7, side * 7);
+            ctx.quadraticCurveTo(14, k * 30, 4, k * 50);
+            ctx.lineTo(-3, k * 52);
+            ctx.lineTo(-4, k * 45);
+            ctx.lineTo(-10, k * 46);
+            ctx.lineTo(-10, k * 38);
+            ctx.lineTo(-16, k * 37);
+            ctx.lineTo(-15, k * 28);
+            ctx.lineTo(-20, k * 24);
+            ctx.quadraticCurveTo(-16, k * 12, -12, side * 8);
+            ctx.closePath();
+        };
+        // shadow on the ground
+        ctx.save();
+        ctx.translate(o.x + 14, o.y + 18);
+        ctx.rotate(o.angle);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        for (const side of [-1, 1]) { wingPath(side); ctx.fill(); }
+        ctx.beginPath();
+        ctx.ellipse(-3, 0, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(o.x, o.y);
+        ctx.rotate(o.angle);
+        for (const side of [-1, 1]) {
+            wingPath(side);
+            ctx.fillStyle = '#8b5e3c';
+            ctx.fill();
+            ctx.strokeStyle = '#4a2e1a';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            // pale bars across the feathers
+            ctx.strokeStyle = 'rgba(231, 211, 181, 0.5)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            for (const f of [0.38, 0.6, 0.8]) {
+                ctx.moveTo(6 - f * 6, side * span * 50 * f);
+                ctx.lineTo(-10 - f * 6, side * span * 50 * f * 0.92);
+            }
+            ctx.stroke();
+        }
+        // tail
+        ctx.fillStyle = '#7a5134';
+        ctx.beginPath();
+        ctx.moveTo(-14, -6);
+        ctx.lineTo(-27, -8);
+        ctx.lineTo(-27, 8);
+        ctx.lineTo(-14, 6);
+        ctx.closePath();
+        ctx.fill();
+        // body and head
+        ctx.fillStyle = '#a0714f';
+        ctx.beginPath();
+        ctx.ellipse(-4, 0, 15, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b07d56';
+        ctx.beginPath();
+        ctx.arc(9, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // ear tufts
+        ctx.beginPath();
+        ctx.moveTo(6, -8); ctx.lineTo(3, -14); ctx.lineTo(10, -9);
+        ctx.moveTo(6, 8); ctx.lineTo(3, 14); ctx.lineTo(10, 9);
+        ctx.fill();
+        ctx.fillStyle = '#e7d3b5';
+        ctx.beginPath();
+        ctx.arc(12, -3.6, 4.4, 0, Math.PI * 2);
+        ctx.arc(12, 3.6, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(13, -3.6, 2.7, 0, Math.PI * 2);
+        ctx.arc(13, 3.6, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(13.6, -3.6, 1.3, 0, Math.PI * 2);
+        ctx.arc(13.6, 3.6, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(16, -1.6);
+        ctx.lineTo(20.5, 0);
+        ctx.lineTo(16, 1.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawNight(now) {
+        if (night <= 0) return;
+        ctx.fillStyle = `rgba(6, 10, 38, ${0.5 * night})`;
+        ctx.fillRect(0, 0, cw, ch);
+        for (const st of stars) {
+            ctx.globalAlpha = night * (0.35 + 0.35 * Math.sin(now / 700 + st.p));
+            ctx.fillStyle = '#e0e7ff';
+            ctx.fillRect(st.x, st.y, st.r, st.r);
+        }
+        // the moon
+        ctx.globalAlpha = night;
+        const mx = cw - 46, my = 46;
+        const glow = ctx.createRadialGradient(mx, my, 6, mx, my, 50);
+        glow.addColorStop(0, 'rgba(224, 231, 255, 0.3)');
+        glow.addColorStop(1, 'rgba(224, 231, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(mx - 50, my - 50, 100, 100);
+        ctx.fillStyle = '#eef2ff';
+        ctx.beginPath();
+        ctx.arc(mx, my, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(6, 10, 38, 0.9)';
+        ctx.beginPath();
+        ctx.arc(mx + 7, my - 5, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+
+    // a soap-bubble shield while newcomers settle in
+    function drawShields() {
+        ctx.save();
+        for (const a of [...spiders, ...rats]) {
+            if (!(a.safe > 0)) continue;
+            ctx.globalAlpha = Math.min(1, a.safe) * 0.7;
+            ctx.strokeStyle = '#bae6fd';
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.08)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(a.x, a.y, a.size * 2 + 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawPetMarkers(now) {
+        if (!pet) return;
+        ctx.save();
+        // the rest of the family get a soft ring in the family colour
+        ctx.strokeStyle = pet.color;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.5;
+        for (const a of listOf(pet.species)) {
+            if (!a.petFam || a === pet) continue;
+            ctx.beginPath();
+            ctx.arc(a.x, a.y, a.size + 6, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        // the pet itself: a pulsing gold ring, a star and its name
+        ctx.globalAlpha = 1;
+        const pulse = 1 + Math.sin(now / 250) * 0.12;
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(pet.x, pet.y, (pet.size + 10) * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = '800 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        const label = `⭐ ${petName()}`;
+        const half = ctx.measureText(label).width / 2 + 4;
+        const lx = clamp(pet.x, half, cw - half);
+        const ly = pet.y - pet.size - 18 < 14 ? pet.y + pet.size + 28 : pet.y - pet.size - 18;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(5, 7, 11, 0.85)';
+        ctx.strokeText(label, lx, ly);
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(label, lx, ly);
+        ctx.restore();
+    }
+
+    function render() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(bgCanvas, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        for (const wb of webs) drawWeb(wb);
+        for (const w of walls) drawRockWall(w);
+        for (const f of foods) drawCheese(f);
+        const now = performance.now();
+        drawNight(now);
+        for (const f of flies) drawFly(f);
+
+        // family highlight for the inspected animal
+        if (selectedAgent) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+            ctx.lineWidth = 1;
+            for (const a of listOf(selectedAgent.species)) {
+                if (a.family !== selectedAgent.family || a === selectedAgent) continue;
+                ctx.beginPath();
+                ctx.arc(a.x, a.y, a.size + 6, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        for (const r of rats) drawRat(r);
+        for (const sp of spiders) drawSpider(sp);
+        drawShields();
+        drawPetMarkers(now);
+
+        if (selectedAgent) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(selectedAgent.x, selectedAgent.y, selectedAgent.size + 12, 0, Math.PI * 2);
+            ctx.setLineDash([4, 4]);
+            ctx.lineDashOffset = -performance.now() / 60;
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        if (owl) drawOwl(owl);
+
+        for (const b of bursts) {
+            ctx.globalAlpha = Math.max(0, b.life);
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // --- CHART ---
+    const CHART_KEYS = {
+        pop:   ['sp', 'rt', 'count'],
+        speed: ['spSpeed', 'rtSpeed', 'avg speed'],
+        size:  ['spSize', 'rtSize', 'avg size'],
+        sense: ['spSense', 'rtSense', 'avg vision'],
+        smarts: ['spSmarts', 'rtSmarts', 'avg smarts'],
+        courage: ['spCourage', 'rtCourage', 'avg bravery']
+    };
+
+    function setChartMode(mode) {
+        chartMode = mode;
+        document.querySelectorAll('.chart-tab').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        drawChart();
+    }
+
+    function drawChart() {
+        const w = chartCanvas.width / dpr;
+        const h = chartCanvas.height / dpr;
+        if (!w || !h) return;
+        chartCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        chartCtx.clearRect(0, 0, w, h);
+
+        const [k1, k2, label] = CHART_KEYS[chartMode];
+        const vals = [];
+        for (const p of history) { if (p[k1] != null) vals.push(p[k1]); if (p[k2] != null) vals.push(p[k2]); }
+
+        chartCtx.font = '10px system-ui, sans-serif';
+        if (history.length < 2 || !vals.length) {
+            chartCtx.fillStyle = '#64748b';
+            chartCtx.fillText('collecting data…', 8, h / 2 + 3);
+            return;
+        }
+
+        let lo = chartMode === 'pop' ? 0 : Math.min(...vals);
+        let hi = Math.max(...vals, chartMode === 'pop' ? 10 : -Infinity);
+        if (hi - lo < 1e-6) { hi += 0.5; lo -= 0.5; }
+        const pad = (hi - lo) * 0.12;
+        if (chartMode !== 'pop') lo -= pad;
+        hi += pad;
+
+        const top = 6, bottom = h - 6;
+        const yOf = v => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+
+        chartCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+        chartCtx.lineWidth = 1;
+        chartCtx.beginPath();
+        for (let g = 1; g <= 3; g++) { const y = top + (g / 4) * (bottom - top); chartCtx.moveTo(0, y); chartCtx.lineTo(w, y); }
+        chartCtx.stroke();
+
+        const plot = (k, color) => {
+            chartCtx.beginPath();
+            let pen = false;
+            history.forEach((p, i) => {
+                const v = p[k];
+                if (v == null) { pen = false; return; }
+                const x = (i / (history.length - 1)) * w;
+                const y = yOf(v);
+                pen ? chartCtx.lineTo(x, y) : chartCtx.moveTo(x, y);
+                pen = true;
+            });
+            chartCtx.strokeStyle = color;
+            chartCtx.lineWidth = 2;
+            chartCtx.stroke();
+        };
+        plot(k1, '#ff4081');
+        plot(k2, '#00e5ff');
+
+        const fmt = v => chartMode === 'sense' || chartMode === 'pop' ? Math.round(v)
+                       : chartMode === 'smarts' || chartMode === 'courage' ? `${Math.round(v * 100)}%` : v.toFixed(1);
+        chartCtx.fillStyle = '#64748b';
+        chartCtx.fillText(`${label} · max ${fmt(hi - (chartMode === 'pop' ? 0 : pad))}`, 6, 14);
+
+        const secs = Math.round(history.length * sampleEvery);
+        document.getElementById('lbl-span').innerText = secs < 120 ? `last ${secs}s` : `last ${Math.round(secs / 60)} min`;
+    }
+
+    // --- SIDEBAR STATS ---
+    function updateStatsUI() {
+        document.getElementById('cnt-sp').innerText = spiders.length;
+        document.getElementById('cnt-rt').innerText = rats.length;
+        document.getElementById('cnt-fd').innerText = foods.length;
+
+        let maxG = 1;
+        for (const a of spiders) if (a.gen > maxG) maxG = a.gen;
+        for (const a of rats) if (a.gen > maxG) maxG = a.gen;
+        document.getElementById('cnt-gen').innerText = maxG;
+        document.getElementById('pill-time').innerText = night > 0.5 ? '🌙 Night' : night > 0 ? (wasNight ? '🌅 Dawn' : '🌆 Dusk') : '☀️ Day';
+
+        const box = list => {
+            if (!list.length) return '<span style="color:var(--muted)">none left</span>';
+            const a = k => traitAvg(list, k);
+            const kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
+            const pct = k => `${Math.round(a(k) * 100)}%`;
+            return kv('Speed', a('speed').toFixed(2)) + kv('Size', a('size').toFixed(1)) +
+                   kv('Vision', Math.round(a('sense'))) + kv('Smarts', pct('smarts')) +
+                   kv('Bravery', pct('courage')) + kv('Families', countFamilies(list));
+        };
+        document.getElementById('avg-sp').innerHTML = box(spiders);
+        document.getElementById('avg-rt').innerHTML = box(rats);
+        updateInspector();
+        updatePetCard();
+    }
+
+    function selectAgent(a) {
+        selectedAgent = a;
+        updateInspector();
+    }
+
+    const pctFmt = v => `${Math.round(v * 100)}%`;
+
+    function geneRow(label, val, range, color, fmt) {
+        const pct = ((val - range[0]) / (range[1] - range[0])) * 100;
+        return `<div class="gene-row"><span>${label}</span>
+                <div class="bar-bg"><div class="bar-fill" style="width:${clamp(pct, 3, 100)}%; background:${color};"></div></div>
+                <span>${fmt(val)}</span></div>`;
+    }
+
+    function updateInspector() {
+        const card = document.getElementById('inspector-card');
+        if (!selectedAgent) { card.style.display = 'none'; return; }
+        card.style.display = 'flex';
+        const a = selectedAgent;
+        const isSp = a.species === 'spider';
+        const C = CFG[a.species];
+        const famAlive = listOf(a.species).filter(o => o.family === a.family).length;
+        document.getElementById('insp-title').innerText = `${isSp ? '🕷️ Spider' : '🐀 Rat'} #${a.id} · Gen ${a.gen}`;
+        document.getElementById('insp-body').innerHTML = `
+            <div style="margin-bottom:6px;"><span class="status-tag" style="color:${a.light}">${a.mode}</span></div>
+            ${geneRow('Speed', a.speed, C.speed, a.color, v => v.toFixed(2))}
+            ${geneRow('Size', a.size, C.size, a.color, v => v.toFixed(1))}
+            ${geneRow('Vision', a.sense, C.sense, a.color, v => Math.round(v))}
+            ${geneRow('Smarts', a.smarts, [0, 1], a.color, pctFmt)}
+            ${geneRow('Bravery', a.courage, [0, 1], a.color, pctFmt)}
+            ${geneRow('Hunger', a.appetite, [0, 1], a.color, pctFmt)}
+            ${geneRow('Energy', Math.max(0, a.energy), [0, CFG.maxEnergy], a.energy < 30 ? '#ef4444' : '#22c55e', v => Math.round(v))}
+            <div style="margin-top:6px; color:var(--muted);">
+                Family <b style="color:#fff">#${a.family}</b> (${famAlive} alive) · Age <b style="color:#fff">${Math.round(a.age)}s</b><br>
+                Babies <b style="color:#fff">${a.babies}</b> · ${isSp ? `Rats <b style="color:#fff">${a.score}</b> · Flies` : 'Things eaten'} <b style="color:#fff">${isSp ? a.flies : a.score}</b>
+            </div>`;
+        // (kept separate so the button isn't rebuilt while you're clicking it)
+        const key = a === pet ? 'pet' : a.petFam ? 'fam' : pet ? 'switch' : 'adopt';
+        const act = document.getElementById('insp-actions');
+        if (act.dataset.key !== key) {
+            act.dataset.key = key;
+            act.innerHTML = key === 'pet' ? '<span style="color:var(--cheese); font-weight:800;">⭐ This is your pet</span>'
+                : key === 'fam' ? '<span style="color:var(--cheese); font-weight:700;">⭐ Part of your pet\'s family</span>'
+                : `<button class="btn small gold" onclick="adoptAgent()">⭐ ${key === 'switch' ? 'Follow this one instead' : 'Adopt this one'}</button>`;
+        }
+    }
+
+    function toast(text, color) {
+        const box = document.getElementById('toasts');
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.style.setProperty('--tc', color || 'var(--cheese)');
+        el.textContent = text;
+        box.appendChild(el);
+        while (box.children.length > (window.innerWidth < 780 ? 2 : 3)) box.removeChild(box.firstChild);
+        setTimeout(() => el.remove(), 4600);
+    }
+
+    // =========================================================================
+    // 4b. YOUR PET & ITS FAMILY
+    // =========================================================================
+    const NAMES = ['Whiskers', 'Nibbles', 'Pip', 'Squeak', 'Biscuit', 'Pepper', 'Ziggy', 'Mochi', 'Dot', 'Fidget',
+                   'Bramble', 'Pickle', 'Nutmeg', 'Scuttle', 'Inky', 'Webster', 'Twiggy', 'Patch', 'Sprout', 'Velvet'];
+    const ROMAN = n => { let out = ''; for (const [v, r] of [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) while (n >= v) { out += r; n -= v; } return out; };
+    const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    const petName = () => petInfo ? petInfo.baseName + (petInfo.line > 1 ? ' ' + ROMAN(petInfo.line) : '') : '';
+
+    function startPetFamily(a, name) {
+        for (const o of [...spiders, ...rats]) o.petFam = false;   // a previous pet's family goes back to the wild
+        a.petFam = true;
+        if (a.hueAbs == null) a.hueAbs = CFG[a.species].baseHue + a.hue;  // the family keeps this colour
+        agentColors(a);
+        pet = a;
+        petInfo = { baseName: name, species: a.species, line: 1, start: simTime, babies: 0, alive: 1, maxAlive: 1,
+                    founderGen: a.gen, maxGen: a.gen, sizeMilestone: 1, log: [], logVer: 0 };
+        hideCard('welcome-card');
+        hideCard('story-card');
+        petLog(`✨ ${name} joined the terrarium!`);
+        toast(`⭐ Meet ${name}! Keep the family going as long as you can.`, 'var(--cheese)');
+        updatePetCard();
+    }
+
+    function petLog(text) {
+        if (!petInfo) return;
+        const t = simTime - petInfo.start;
+        if (petInfo.log.some(e => e.text === text && t - e.t < 10)) return;   // don't repeat ourselves
+        petInfo.log.unshift({ t, text });
+        petInfo.log.length = Math.min(petInfo.log.length, 6);
+        petInfo.logVer++;
+    }
+
+    // notice what's happening to the pet and tell its story
+    function watchPet() {
+        if (!pet) return;
+        const p = pet;
+        const w = p._w || (p._w = { stuck: p.stuck, hungry: p.energy < 25, mode: p.mode });
+        if (p.stuck && !w.stuck) petLog('🕸️ got stuck in a web!');
+        if (!p.stuck && w.stuck) petLog('💪 wriggled free of the web!');
+        const hungry = p.energy < 25;
+        if (hungry && !w.hungry) petLog('😟 is getting very hungry…');
+        if (p.mode !== w.mode) {
+            const m = p.mode;
+            if (m.includes('owl')) petLog('🦉 spotted the owl!');
+            else if (m === 'ganging up!') petLog('⚔️ is ganging up on a spider!');
+            else if (m === 'setting a trap') petLog('🕸️ set a trap by the cheese');
+            else if (m === 'avoiding a rat gang') petLog('😬 backed away from a rat gang');
+            else if (m === 'too hungry to hide!') petLog('🧀 is too hungry to hide!');
+        }
+        w.stuck = p.stuck; w.hungry = hungry; w.mode = p.mode;
+    }
+
+    function onPetDied(a, cause) {
+        const old = petName();
+        const heirs = listOf(a.species).filter(o => o.petFam);
+        if (heirs.length) {
+            heirs.sort((x, y) => y.energy - x.energy);
+            pet = heirs[0];
+            petInfo.line++;
+            petLog(`💀 ${old} was ${cause}.`);
+            petLog(`⭐ ${petName()} (gen ${pet.gen}) carries on the family!`);
+            toast(`💀 ${old} was ${cause}… but ${petName()} carries on the family! ⭐`, 'var(--cheese)');
+        } else {
+            pet = null;
+            familyOver(old, cause);
+        }
+    }
+
+    function familyOver(lastName, cause) {
+        const info = petInfo;
+        petInfo = null;
+        pet = null;
+        if (!info) return;
+        const gens = info.maxGen - info.founderGen + 1;
+        const time = simTime - info.start;
+        let best = null;
+        try { best = JSON.parse(localStorage.getItem('ww-best-family') || 'null'); } catch (e) { /* private mode */ }
+        const isRecord = !best || gens > best.gens || (gens === best.gens && time > best.time);
+        if (isRecord) {
+            best = { gens, time, name: info.baseName };
+            try { localStorage.setItem('ww-best-family', JSON.stringify(best)); } catch (e) { /* ignore */ }
+        }
+        document.getElementById('story-title').innerText = `📜 The ${info.baseName} family`;
+        document.getElementById('story-text').innerText =
+            `${lastName} was ${cause}, and nobody was left to carry on. At its biggest the family had ${info.maxAlive} ${info.species === 'rat' ? 'rats' : 'spiders'}.`;
+        document.getElementById('st-gen').innerText = gens;
+        document.getElementById('st-babies').innerText = info.babies;
+        document.getElementById('st-time').innerText = clock(time);
+        document.getElementById('story-best').innerText = isRecord
+            ? '🏆 That\'s a new record!'
+            : `🏆 Record: ${best.gens} generations (the ${best.name} family, ${clock(best.time)})`;
+        document.getElementById('story-card').classList.add('show');
+        toast(`💀 The ${info.baseName} family has come to an end.`, 'var(--cheese)');
+        updatePetCard();
+    }
+
+    function adoptAgent() {
+        const a = selectedAgent;
+        if (!a) return;
+        startPetFamily(a, NAMES[Math.floor(Math.random() * NAMES.length)]);
+        updateInspector();
+    }
+
+    function hideCard(id) { document.getElementById(id).classList.remove('show'); }
+
+    function moodOf(a) {
+        if (a.stuck) return '😱';
+        if (a.mode.includes('owl') || a.mode.startsWith('running') || a.mode.startsWith('hiding') || a.mode.startsWith('avoiding')) return '😨';
+        if (a.energy < 25) return '😩';
+        if (a.mode === 'full, resting') return '😴';
+        if (a.mode === 'ganging up!' || a.mode === 'hunting' || a.mode === 'pouncing!') return '😤';
+        if (a.mode.includes('cheese') || a.mode.includes('fly')) return '😋';
+        return '🙂';
+    }
+
+    // draw any animal onto a small canvas (used by the pet card and the designer)
+    function drawPortrait(canvasEl, a, scale) {
+        const pctx = canvasEl.getContext('2d');
+        pctx.setTransform(1, 0, 0, 1, 0, 0);
+        pctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        const saved = ctx;
+        ctx = pctx;
+        ctx.setTransform(scale, 0, 0, scale, canvasEl.width / 2 + (a.species === 'rat' ? a.size * 0.55 * scale : 0), canvasEl.height / 2);
+        const keep = { x: a.x, y: a.y, angle: a.angle, hidden: a.hidden, danger: a.danger, stuck: a.stuck };
+        Object.assign(a, { x: 0, y: 0, angle: 0, hidden: false, danger: 0, stuck: false });
+        try { a.species === 'rat' ? drawRat(a) : drawSpider(a); }
+        finally { Object.assign(a, keep); ctx = saved; }
+    }
+
+    let lastLogVer = -1;
+    function updatePetCard() {
+        const card = document.getElementById('pet-card');
+        document.getElementById('adopt-card').style.display = pet ? 'none' : 'flex';
+        card.style.display = pet ? 'flex' : 'none';
+        if (!pet) { lastLogVer = -1; return; }
+        const p = pet;
+        card.style.setProperty('--pc', p.color);
+        document.getElementById('pet-name').innerText = `⭐ ${petName()}`;
+        document.getElementById('pet-sub').innerText = `${p.species === 'rat' ? '🐀 Rat' : '🕷️ Spider'} · gen ${p.gen} · ${moodOf(p)} ${p.mode}`;
+        document.getElementById('pet-energy').innerHTML =
+            geneRow('Energy', Math.max(0, p.energy), [0, CFG.maxEnergy], p.energy < 30 ? '#ef4444' : '#22c55e', v => Math.round(v));
+        document.getElementById('pf-alive').innerText = petInfo.alive;
+        document.getElementById('pf-gen').innerText = petInfo.maxGen - petInfo.founderGen + 1;
+        document.getElementById('pf-babies').innerText = petInfo.babies;
+        document.getElementById('pf-time').innerText = clock(simTime - petInfo.start);
+        drawPortrait(document.getElementById('pet-face'), p, 92 / (p.size * (p.species === 'rat' ? 4.6 : 4.4)));
+        if (petInfo.logVer !== lastLogVer) {
+            lastLogVer = petInfo.logVer;
+            document.getElementById('pet-log').innerHTML = petInfo.log
+                .map(e => `<li><span class="t">${clock(e.t)}</span>${e.text}</li>`).join('');
+        }
+    }
+
+    // --- PET DESIGNER ---
+    const ABILITIES = [
+        { k: 'speed', icon: '⚡', name: 'Speed',
+          rat: 'Outruns spiders and reaches cheese first. Burns lots of energy.',
+          spider: 'Chases down rats and flies. Burns lots of energy.' },
+        { k: 'size', icon: '💪', name: 'Strength',
+          rat: 'Bigger and stronger, so it breaks out of webs. Needs more food.',
+          spider: 'Bigger and stronger, so it spins bigger webs. Needs more food.' },
+        { k: 'sense', icon: '👁️', name: 'Vision',
+          rat: 'Spots cheese and danger from further away.',
+          spider: 'Spots rats and flies from further away.' },
+        { k: 'smarts', icon: '🧠', name: 'Smarts',
+          rat: 'Steers around webs and notices the owl sooner.',
+          spider: 'Aims its webs better and sets traps by the cheese.' }
+    ];
+    const PERSONALITY = [
+        { k: 'courage', left: '😨 Careful', right: 'Brave 🦁',
+          rat: 'Careful rats hide more but go hungry. Brave rats keep eating, and dare to gang up on spiders.',
+          spider: 'Careful spiders back away from rat gangs. Brave ones stand their ground.' },
+        { k: 'appetite', left: '😌 Patient', right: 'Hungry 🍽️',
+          rat: 'Hungry rats have babies sooner and take more risks for cheese, but burn energy faster.',
+          spider: 'Hungry spiders have babies sooner, but burn energy faster.' }
+    ];
+    const HUES = [0, 28, 50, 100, 160, 190, 215, 265, 300, 335];
+    const BUDGET = 12;
+    let design = null, designing = false;
+
+    function levelValue(species, k, L) {
+        const C = CFG[species], [mn, mx] = C[k], span = mx - mn;
+        const mid = (C.start[k][0] + C.start[k][1]) / 2;
+        const lo = mn + span * 0.08, hi = mx - span * 0.08;
+        return [lo, (lo + mid) / 2, mid, (mid + hi) / 2, hi][L - 1];
+    }
+
+    function openDesigner() {
+        if (!design) {
+            design = { species: 'rat', hue: CFG.rat.baseHue, name: NAMES[Math.floor(Math.random() * NAMES.length)],
+                       lv: { speed: 2, size: 2, sense: 2, smarts: 2, courage: 3, appetite: 3 } };
+        }
+        document.getElementById('pet-name-input').value = design.name;
+        designing = true;
+        document.getElementById('designer').classList.add('show');
+        renderDesigner();
+    }
+
+    function closeDesigner() {
+        designing = false;
+        document.getElementById('designer').classList.remove('show');
+    }
+
+    function setDesignSpecies(sp) {
+        if (design.hue === CFG[design.species].baseHue) design.hue = CFG[sp].baseHue;  // keep a custom colour
+        design.species = sp;
+        renderDesigner();
+    }
+
+    function randomName() {
+        const pool = NAMES.filter(n => n !== design.name);
+        design.name = pool[Math.floor(Math.random() * pool.length)];
+        document.getElementById('pet-name-input').value = design.name;
+    }
+
+    function setLevel(k, L) {
+        const isAbility = ABILITIES.some(a => a.k === k);
+        L = clamp(L, 1, 5);
+        if (isAbility) {
+            const used = ABILITIES.reduce((sum, a) => sum + (a.k === k ? 0 : design.lv[a.k]), 0);
+            L = Math.min(L, BUDGET - used);
+            if (L < 1) return;
+        }
+        design.lv[k] = L;
+        renderDesigner();
+    }
+
+    function renderDesigner() {
+        const sp = design.species;
+        document.getElementById('sp-rat').classList.toggle('on', sp === 'rat');
+        document.getElementById('sp-spider').classList.toggle('on', sp === 'spider');
+        const colour = `hsl(${design.hue}, 90%, ${CFG[sp].lightness}%)`;
+        document.querySelector('#designer .modal').style.setProperty('--pc', colour);
+
+        document.getElementById('swatches').innerHTML = HUES.map(h =>
+            `<button class="swatch ${h === design.hue ? 'on' : ''}" style="background:hsl(${h}, 90%, ${CFG[sp].lightness}%)"
+                     onclick="design.hue = ${h}; renderDesigner();" title="Colour"></button>`).join('');
+
+        const used = ABILITIES.reduce((sum, a) => sum + design.lv[a.k], 0);
+        const left = BUDGET - used;
+        document.getElementById('points-left').innerText = left > 0 ? `${left} point${left === 1 ? '' : 's'} to spend` : 'all points spent';
+
+        const pips = (k) => [1, 2, 3, 4, 5].map(L =>
+            `<button class="pip ${L <= design.lv[k] ? 'on' : ''}" onclick="setLevel('${k}', ${L})" aria-label="${k} ${L}"></button>`).join('');
+        document.getElementById('ability-rows').innerHTML = ABILITIES.map(a => `
+            <div class="trait">
+                <span class="tn">${a.icon} ${a.name}</span>
+                <div class="pips">${pips(a.k)}</div>
+                <div class="pips">
+                    <button class="step" onclick="setLevel('${a.k}', ${design.lv[a.k] - 1})" ${design.lv[a.k] <= 1 ? 'disabled' : ''}>−</button>
+                    <button class="step" onclick="setLevel('${a.k}', ${design.lv[a.k] + 1})" ${design.lv[a.k] >= 5 || left <= 0 ? 'disabled' : ''}>+</button>
+                </div>
+                <span class="td">${a[sp]}</span>
+            </div>`).join('');
+        document.getElementById('personality-rows').innerHTML = PERSONALITY.map(t => `
+            <div class="trait" style="grid-template-columns: 1fr;">
+                <div class="ends"><span>${t.left}</span><div class="pips">${pips(t.k)}</div><span>${t.right}</span></div>
+                <span class="td" style="margin-top:0;">${t[sp]}</span>
+            </div>`).join('');
+        drawPreview();
+    }
+
+    function designedGenes() {
+        const g = {};
+        for (const k of GENES) g[k] = levelValue(design.species, k, design.lv[k]);
+        return g;
+    }
+
+    const previewAgent = { x: 0, y: 0, age: 10, energy: 100, walk: 0, hue: 0 };
+    function drawPreview() {
+        if (!design) return;
+        design.name = document.getElementById('pet-name-input').value.trim() || design.name;
+        Object.assign(previewAgent, designedGenes(), { species: design.species, hueAbs: design.hue });
+        agentColors(previewAgent);
+        drawPortrait(document.getElementById('pet-preview'), previewAgent, 4);
+    }
+
+    function releasePet() {
+        const name = document.getElementById('pet-name-input').value.trim() || design.name;
+        design.name = name;
+        // find a calm spot away from rocks and predators
+        let x = cw / 2, y = ch / 2, bestScore = -1;
+        for (let k = 0; k < 40; k++) {
+            const tx = rand(60, cw - 60), ty = rand(60, ch - 60);
+            if (insideRock(tx, ty, 20)) continue;
+            const enemies = design.species === 'rat' ? spiders : rats;
+            let nearest = 1e9;
+            for (const e of enemies) nearest = Math.min(nearest, Math.hypot(e.x - tx, e.y - ty));
+            const score = Math.min(nearest, 250) - Math.hypot(tx - cw / 2, ty - ch / 2) * 0.2;
+            if (score > bestScore) { bestScore = score; x = tx; y = ty; }
+        }
+        const a = createAgent(design.species, x, y, null, true);
+        Object.assign(a, designedGenes(), { hueAbs: design.hue, energy: 100, safe: CFG.safeStart });
+        closeDesigner();
+        startPetFamily(a, name);
+        // …with a few brothers and sisters, so one unlucky moment doesn't end the family
+        for (let k = 0; k < CFG.littermates; k++) {
+            const sib = createAgent(a.species, x + rand(-25, 25), y + rand(-25, 25), a, true);
+            if (!sib) continue;
+            sib.gen = a.gen;
+            sib.energy = 80;
+            sib.safe = CFG.safeStart;
+        }
+        petInfo.alive = 1 + CFG.littermates;
+        petLog(`👪 ${name} arrived with ${CFG.littermates} brothers and sisters`);
+        addBurst(x, y, '#facc15', 18);
+        addBurst(x, y, a.color, 12);
+    }
+
+    // =========================================================================
+    // 5. POINTER INTERACTION & CONTROLS
+    // =========================================================================
+    let isDrawing = false;
+    let lastBrush = null;
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function eraseAt(x, y) {
+        const R = 24, near = o => Math.hypot(o.x - x, o.y - y) < R;
+        for (let i = spiders.length - 1; i >= 0; i--) if (near(spiders[i])) removeAgent(spiders, i);
+        for (let i = rats.length - 1; i >= 0; i--) if (near(rats[i])) removeAgent(rats, i);
+        foods = foods.filter(o => !near(o));
+        walls = walls.filter(o => !near(o));
+        webs = webs.filter(o => !near(o));
+    }
+
+    function applyToolAt(x, y) {
+        if (tool === 'spider') createAgent('spider', x, y);
+        else if (tool === 'rat') createAgent('rat', x, y);
+        else if (tool === 'food') addFood(x, y);
+        else if (tool === 'wall') addWall(x, y);
+        else if (tool === 'erase') eraseAt(x, y);
+        else if (tool === 'inspect') {
+            let best = null, bestD = 30;
+            for (const a of [...spiders, ...rats]) {
+                const d = Math.hypot(a.x - x, a.y - y);
+                if (d < bestD) { bestD = d; best = a; }
+            }
+            selectAgent(best);
+        }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+        isDrawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const p = getPos(e);
+        lastBrush = p;
+        applyToolAt(p.x, p.y);
+        updateStatsUI();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawing || tool === 'inspect') return;
+        const p = getPos(e);
+        // space out brush strokes so a drag paints evenly, whatever the speed
+        const spacing = { wall: 16, erase: 8, food: 14, spider: 26, rat: 26 }[tool];
+        if (Math.hypot(p.x - lastBrush.x, p.y - lastBrush.y) >= spacing) {
+            lastBrush = p;
+            applyToolAt(p.x, p.y);
+        }
+    });
+
+    const endDraw = () => { isDrawing = false; };
+    canvas.addEventListener('pointerup', endDraw);
+    canvas.addEventListener('pointercancel', endDraw);
+
+    function setTool(t) {
+        tool = t;
+        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`tool-${t}`).classList.add('active');
+        canvas.style.cursor = t === 'inspect' ? 'pointer' : 'crosshair';
+    }
+
+    function onEnvChange() {
+        env.foodRate  = parseInt(document.getElementById('sl-food').value);
+        env.flyRate   = parseInt(document.getElementById('sl-fly').value);
+        env.webSticky = parseInt(document.getElementById('sl-web').value) / 100;
+        env.mutation  = parseInt(document.getElementById('sl-mut').value) / 100;
+        env.simSpeed  = parseFloat(document.getElementById('sl-spd').value);
+
+        document.getElementById('val-food').innerText = env.foodRate === 0 ? 'Off' : (env.foodRate < 4 ? 'Low' : (env.foodRate < 8 ? 'Medium' : 'High'));
+        document.getElementById('val-fly').innerText  = env.flyRate === 0 ? 'Off' : (env.flyRate < 4 ? 'Few' : (env.flyRate < 8 ? 'Medium' : 'Swarms'));
+        document.getElementById('val-web').innerText  = `${Math.round(env.webSticky * 100)}%`;
+        document.getElementById('val-mut').innerText  = `${Math.round(env.mutation * 100)}%`;
+        document.getElementById('val-spd').innerText  = `${env.simSpeed.toFixed(2)}×`;
+    }
+
+    function togglePause() {
+        paused = !paused;
+        const btn = document.getElementById('btn-pause');
+        btn.classList.toggle('active', !paused);
+        btn.innerText = paused ? '▶ Paused' : '⏸ Running';
+        document.getElementById('paused-badge').style.display = paused ? 'block' : 'none';
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target === document.body && !designing) { e.preventDefault(); togglePause(); }
+        if (e.code === 'Escape' && designing) closeDesigner();
+    });
+
+    function seedEcosystem() {
+        const m = 60;
+        for (let i = 0; i < 12; i++) createAgent('spider', rand(m, cw - m), rand(m, ch - m));
+        for (let i = 0; i < 22; i++) createAgent('rat', rand(m, cw - m), rand(m, ch - m));
+        for (let i = 0; i < 25; i++) addFood(rand(40, cw - 40), rand(40, ch - 40));
+        if (walls.length === 0) {
+            // a few rock piles where rats can hide
+            const piles = Math.max(2, Math.round((cw * ch) / 160000));
+            for (let p = 0; p < piles; p++) {
+                const px = rand(80, cw - 80), py = rand(80, ch - 80);
+                const n = 3 + Math.floor(Math.random() * 3);
+                for (let k = 0; k < n; k++) addWall(px + rand(-28, 28), py + rand(-28, 28));
+            }
+        }
+        updateStatsUI();
+    }
+
+    function clearArena() {
+        if (pet) familyOver(petName(), 'swept away when the terrarium was cleared');
+        spiders = []; rats = []; foods = []; webs = []; walls = []; bursts = []; flies = [];
+        owl = null;
+        history = []; sampleEvery = 1; sampleTimer = 0;
+        everHad.spider = everHad.rat = false;
+        familiesSeen.spider = familiesSeen.rat = 0;
+        genMilestone = 0;
+        selectAgent(null);
+        drawChart();
+        updateStatsUI();
+    }
+
+    // --- MAIN LOOP ---
+    let lastTime = performance.now();
+    function loop(now) {
+        const dt = Math.min(0.033, (now - lastTime) / 1000);
+        lastTime = now;
+        if (!paused && !designing) {
+            // always simulate in small slices, so the result is the same at any frame rate or sim speed
+            const steps = Math.min(8, Math.max(1, Math.ceil((dt * env.simSpeed) / 0.02)));
+            for (let k = 0; k < steps; k++) stepSimulation(dt / steps);
+        }
+        stepParticles(dt);
+        if (designing) { previewAgent.walk += dt * 6; drawPreview(); }
+        uiTimer += dt;
+        if (uiTimer >= 0.25) { uiTimer = 0; updateStatsUI(); }
+        render();
+        requestAnimationFrame(loop);
+    }
+
+    // --- BOOT ---
+    setTimeout(() => document.querySelector('.stage-hint').classList.add('gone'), 12000);
+    onEnvChange();
+    resize();
+    seedEcosystem();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EvoSwarm — Bug Evolution Lab</title>
+    <style>
+        :root {
+            --bg: #070a10;
+            --panel: #0f141f;
+            --card: #161e2e;
+            --border: #26334d;
+            --text: #f1f5f9;
+            --muted: #8b9bb4;
+            --cyan: #00e5ff;
+            --green: #00e676;
+            --yellow: #ffeb3b;
+            --pink: #ff4081;
+            --orange: #ff9100;
+            --purple: #b388ff;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace;
+            background: var(--bg);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- TOP BAR --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--green);
+            text-shadow: 0 0 12px rgba(0, 230, 118, 0.4);
+            letter-spacing: 1px;
+        }
+
+        .hud-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .pill {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .pill.stage { color: var(--yellow); border-color: rgba(255, 235, 59, 0.4); }
+        .pill.alive { color: var(--cyan); border-color: rgba(0, 229, 255, 0.4); }
+
+        .btn {
+            background: var(--card);
+            color: var(--text);
+            border: 1.5px solid var(--border);
+            border-radius: 9px;
+            padding: 6px 12px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn:hover { border-color: var(--cyan); color: #fff; }
+        .btn:active { transform: scale(0.95); }
+        .btn.primary {
+            background: var(--green);
+            color: #051b0e;
+            border-color: var(--green);
+            font-weight: 900;
+            box-shadow: 0 0 16px rgba(0, 230, 118, 0.35);
+        }
+        .btn.primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .btn.danger { background: #2d1215; border-color: #ef4444; color: #fca5a5; }
+
+        /* --- WORKSPACE --- */
+        .workspace {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR: DNA LAB --- */
+        .sidebar {
+            width: 315px;
+            background: var(--panel);
+            border-right: 1px solid var(--border);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .card-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Bug Preview Box */
+        .preview-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        #previewCanvas {
+            width: 90px;
+            height: 90px;
+            background: radial-gradient(circle at center, #182338 0%, #090d16 100%);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+        .biome-brief {
+            font-size: 11px;
+            line-height: 1.45;
+            color: var(--muted);
+        }
+        .biome-brief strong { color: var(--yellow); display: block; font-size: 12.5px; margin-bottom: 2px; }
+
+        /* Gene Budget Bar */
+        .budget-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0b0f18;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 900;
+        }
+        .budget-pts { color: var(--green); font-size: 14px; }
+        .budget-pts.low { color: var(--yellow); }
+        .budget-pts.empty { color: var(--pink); }
+
+        /* Sliders */
+        .sl-group { display: flex; flex-direction: column; gap: 3px; }
+        .sl-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: bold; }
+        .sl-sub { font-size: 9.5px; color: var(--muted); font-weight: normal; }
+        .sl-val { color: var(--cyan); }
+
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #26334d;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+        }
+        input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-launch {
+            width: 100%;
+            padding: 13px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            justify-content: center;
+            display: flex;
+        }
+
+        /* --- MAIN STAGE --- */
+        main.stage {
+            flex: 1;
+            position: relative;
+            background: #05070c;
+            overflow: hidden;
+        }
+        #worldCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 7, 12, 0.84);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 20;
+            padding: 20px;
+            text-align: center;
+        }
+        .overlay.show { opacity: 1; pointer-events: all; }
+        .ov-title { font-size: 34px; font-weight: 900; letter-spacing: 1.5px; }
+        .ov-sub { font-size: 14px; color: #cbd5e1; max-width: 440px; line-height: 1.5; }
+        .ov-btn {
+            padding: 12px 24px;
+            font-size: 15px;
+            border-radius: 12px;
+        }
+
+
+        input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: none; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+        a.btn { text-decoration: none; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .pill.home { color: var(--green); border-color: rgba(0, 230, 118, 0.4); }
+        .pill.crumbs { color: var(--orange); border-color: rgba(255, 145, 0, 0.4); }
+        #familyCanvas { width: 100%; height: 48px; background: #0b0f18; border: 1px solid var(--border); border-radius: 8px; }
+        #s-hue { background: linear-gradient(90deg, hsl(0,85%,60%), hsl(60,85%,60%), hsl(120,85%,60%), hsl(180,85%,60%), hsl(240,85%,60%), hsl(300,85%,60%), hsl(360,85%,60%)); }
+        .launch-wrap { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; background: var(--panel); border-top: 1px solid var(--border); z-index: 5; }
+        .sidebar > * { flex-shrink: 0; }
+        #worldCanvas.can-drop { cursor: crosshair; }
+        .run-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(5,7,12,0.8); border: 1px solid rgba(255,145,0,0.5); color: #ffd9a8; border-radius: 999px; padding: 5px 14px; font-size: 12px; font-weight: bold; pointer-events: none; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+        .run-hint.show { opacity: 1; }
+        .overlay { overflow-y: auto; justify-content: safe center; }
+        .stars { font-size: 34px; letter-spacing: 6px; }
+        .stars .off { opacity: 0.2; filter: grayscale(1); }
+        .report { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; width: 100%; max-width: 460px; font-size: 13px; line-height: 1.55; text-align: left; }
+        .report h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+        .report .tip { color: var(--yellow); font-weight: bold; margin-top: 6px; }
+        .champ { display: flex; align-items: center; gap: 12px; }
+        .champ canvas { width: 80px; height: 80px; flex-shrink: 0; background: #0b0f18; border-radius: 10px; }
+        .up { color: var(--green); } .down { color: var(--pink); }
+        .ov-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+        @media (max-width: 780px) {
+            .workspace { flex-direction: column-reverse; }
+            .sidebar { width: 100%; flex: 1; min-height: 0; border-right: none; border-top: 1px solid var(--border); }
+            main.stage { flex: none; width: 100%; aspect-ratio: 1000 / 640; max-height: 55dvh; }
+            .overlay { position: fixed; padding: 12px; gap: 10px; }
+            .topbar { padding: 6px 10px; gap: 6px; }
+            .run-hint { font-size: 10px; bottom: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="brand">🧬 EVOSWARM</div>
+        <div class="hud-pills">
+            <div class="pill stage" id="pill-stage">Stage 1</div>
+            <div class="pill" id="pill-gen">🥚 Generation 1</div>
+            <div class="pill home" id="pill-home">🏠 0 / 15</div>
+            <div class="pill alive" id="pill-alive">🐛 60</div>
+            <div class="pill crumbs" id="pill-crumbs">🍪 5</div>
+            <div class="pill stage" id="pill-stars">⭐ 0</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+            <a class="btn" href="index.html" title="Back to Index">🏠 Home</a>
+            <button class="btn" id="btn-speed" onclick="cycleSpeed()">⚡ 1×</button>
+            <button class="btn danger" onclick="startNewGame()">↺ New Game</button>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar">
+
+            <div class="card">
+                <div class="card-title">1. This World &amp; Your Bugs</div>
+                <div class="preview-row">
+                    <canvas id="previewCanvas" width="180" height="180"></canvas>
+                    <div class="biome-brief" id="biome-brief"></div>
+                </div>
+                <canvas id="familyCanvas" width="560" height="96" title="Some of your swarm. Every bug is different!"></canvas>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>2. Bug Genes</span>
+                    <button class="btn" style="padding:2px 7px; font-size:10px;" id="btn-rand" onclick="randomizeDNA()">🎲 Random</button>
+                </div>
+                <div class="budget-bar">
+                    <span>Gene Points Left:</span>
+                    <span class="budget-pts" id="lbl-budget"></span>
+                </div>
+                <div id="gene-sliders" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">3. Free Choices</div>
+                <div id="free-sliders" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <button class="btn" id="btn-pattern" onclick="cyclePattern()"></button>
+            </div>
+
+            <div class="launch-wrap">
+                <button class="btn primary btn-launch" id="btn-launch" onclick="launchSwarm()"></button>
+            </div>
+        </aside>
+
+        <main class="stage">
+            <canvas id="worldCanvas"></canvas>
+            <div class="run-hint" id="run-hint">🍪 Tap the map to drop crumbs and lead your bugs!</div>
+
+            <div class="overlay" id="ov-result">
+                <div class="ov-title" id="res-title"></div>
+                <div class="stars" id="res-stars"></div>
+                <div class="ov-sub" id="res-sub"></div>
+                <div class="report" id="res-report"></div>
+                <div class="report champ">
+                    <canvas id="champCanvas" width="160" height="160"></canvas>
+                    <div id="res-evo"></div>
+                </div>
+                <div class="ov-btns">
+                    <button class="btn ov-btn" id="btn-again" onclick="hatchAndRetry()"></button>
+                    <button class="btn primary ov-btn" id="btn-next" onclick="advanceStage()">Next World →</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+<script>
+    // =========================================================================
+    // 1. AUDIO SFX
+    // =========================================================================
+    let audioCtx = null;
+    function playTone(freq, dur = 0.1, type = 'sine') {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const t = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.25, t + dur);
+            g.gain.setValueAtTime(0.06, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + dur);
+        } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. GENES, HAZARDS & BIOMES
+    // =========================================================================
+    const SWARM_SIZE = 60;
+    const HOME_TARGET = 15;            // 1 star. 30 = 2 stars, 45 = 3 stars.
+    const CRUMBS_PER_RUN = 5;
+    const START_BUDGET = 22;
+    const GENE_MAX = 10;
+    const W = 1000, H = 640, CELL = 20; // fixed world size, scaled to fit any screen
+    const GW = W / CELL, GH = H / CELL;
+
+    // Genes that cost points
+    const GENES = [
+        { key: 'speed',   icon: '🦵', name: 'Legs',        sub: 'run faster, tire sooner' },
+        { key: 'sense',   icon: '📡', name: 'Antennae',    sub: 'smell the way home' },
+        { key: 'stamina', icon: '🔋', name: 'Stamina',     sub: 'more energy' },
+        { key: 'team',    icon: '💗', name: 'Teamwork',    sub: 'follow & help friends' },
+        { key: 'wings',   icon: '🦋', name: 'Wings',       sub: 'glide over mud' },
+        { key: 'armor',   icon: '🛡️', name: 'Shell',       sub: 'stops thorns, a bit heavy' },
+        { key: 'thermal', icon: '🧥', name: 'Coat',        sub: 'beats heat & cold' },
+        { key: 'camo',    icon: '🍃', name: 'Camouflage',  sub: 'hide from frogs' },
+        { key: 'climb',   icon: '🦎', name: 'Sticky Feet', sub: '3+ climbs walls' },
+        { key: 'glow',    icon: '💡', name: 'Glow Tail',   sub: 'see in the dark' }
+    ];
+    const GENE_KEYS = GENES.map(g => g.key);
+    const PATTERNS = ['Plain', 'Spots', 'Stripes'];
+
+    const HAZARDS = {
+        mud:    { icon: '🌊', word: 'got stuck in the mud',     tip: 'Wings help bugs glide over mud.', fill: 'rgba(56,189,248,0.22)', line: 'rgba(56,189,248,0.55)' },
+        spikes: { icon: '🌵', word: 'got prickled by thorns',   tip: 'A thicker Shell stops thorns.', fill: 'rgba(255,64,129,0.20)', line: 'rgba(255,64,129,0.65)' },
+        heat:   { icon: '🔥', word: 'got too hot',              tip: 'A thicker Coat keeps the heat out.', fill: 'rgba(255,110,0,0.26)', line: 'rgba(255,145,0,0.7)' },
+        cold:   { icon: '❄️', word: 'got too cold',             tip: 'A thicker Coat keeps bugs warm.', fill: 'rgba(186,230,253,0.22)', line: 'rgba(224,242,254,0.65)' },
+        wind:   { icon: '💨', word: 'got blown about by wind',  tip: 'Sticky Feet or a bigger body hold on in wind.', fill: 'rgba(203,213,225,0.14)', line: 'rgba(203,213,225,0.5)' },
+        frog:   { icon: '🐸', word: 'got gulped by frogs',      tip: 'Camouflage hides bugs from frogs. Teamwork confuses them too.' },
+        dark:   { icon: '🌑', word: 'got lost in the dark',     tip: 'A Glow Tail helps bugs find their way in the dark.' },
+        lost:   { icon: '🌀', word: 'got lost',                 tip: 'Better Antennae help bugs find the way.' },
+        tired:  { icon: '😴', word: 'ran out of puff',          tip: 'More Stamina helps bugs go further. Crumbs top them up too.' }
+    };
+
+    const BIOMES = [
+        { name: 'Garden Maze',     bg: '#08120e', hazards: [], desc: 'Stone walls block the way. Antennae sniff out the gaps.' },
+        { name: 'Sticky Swamp',    bg: '#091117', hazards: ['mud'], desc: 'Every gap is full of gloopy mud. Wings glide right over!' },
+        { name: 'Thorn Labyrinth', bg: '#140a10', hazards: ['spikes'], desc: 'Sharp brambles fill the gaps. A thick Shell pushes through.' },
+        { name: 'Frog Pond',       bg: '#07140f', hazards: ['frog'], desc: 'Hungry frogs with long tongues! Camouflage hides your bugs.' },
+        { name: 'Magma Wastes',    bg: '#170a06', hazards: ['heat'], desc: 'Scorching lava pools. A thick Coat keeps bugs safe.' },
+        { name: 'Windy Cliffs',    bg: '#0d131a', hazards: ['wind'], desc: 'Gusts blow bugs backwards. Sticky Feet and big bodies hold on.' },
+        { name: 'Midnight Cave',   bg: '#0a0a14', hazards: ['dark'], dark: true, desc: 'So dark that Antennae get muddled. Glow Tails light the way.' },
+        { name: 'Stone Fortress',  bg: '#11110f', hazards: [], fortress: true, desc: 'A very long zig-zag. Climb over with Sticky Feet, or run it with Stamina.' },
+        { name: 'Frozen Abyss',    bg: '#070f1c', hazards: ['cold', 'mud'], desc: 'Bitter frost and icy slush. Mix a Coat with Wings.' },
+        { name: 'Chaos Crucible',  bg: '#12081a', hazards: ['mud', 'spikes', 'heat', 'frog', 'wind'], desc: 'A bit of everything! Look closely at the map and plan.' }
+    ];
+
+    // =========================================================================
+    // 3. STATE
+    // =========================================================================
+    const START_DNA = { speed: 4, sense: 4, stamina: 4, team: 2, wings: 0, armor: 0, thermal: 0, camo: 0, climb: 0, glow: 0, size: 5, hue: 185, pattern: 0 };
+
+    let stageNum = 1;
+    let phase = 'design';              // 'design' | 'running' | 'result'
+    let simSpeed = 1;
+    let geneBudget = START_BUDGET;
+    let generation = 1;
+    let variety = 4;                   // how different the bugs are from each other
+    let dna = { ...START_DNA };        // the AVERAGE bug. Sliders nudge the whole swarm.
+    let pop = [];                      // the real genes of each of the 60 bugs
+    let babies = [];                   // next generation, waiting to hatch
+    let stageStars = {};
+    let history = [];                  // bugs home, per generation, on this map
+
+    let world = { biome: BIOMES[0], nest: { x: 90, y: 320 }, goal: { x: 910, y: 320 }, walls: [], zones: [], frogs: [], foods: [], nav: null };
+    let bugs = [], crumbs = [], particles = [];
+    let crumbsLeft = CRUMBS_PER_RUN, homeCount = 0, runTime = 0, simTime = 0;
+
+    const $ = id => document.getElementById(id);
+    const canvas = $('worldCanvas'), ctx = canvas.getContext('2d');
+    const pCtx = $('previewCanvas').getContext('2d');
+    const fCtx = $('familyCanvas').getContext('2d');
+    const champCtx = $('champCanvas').getContext('2d');
+    const darkCanvas = document.createElement('canvas');
+    darkCanvas.width = W / 2; darkCanvas.height = H / 2;
+    const dCtx = darkCanvas.getContext('2d');
+    let cw = 800, ch = 600, dpr = 1, view = { s: 1, ox: 0, oy: 0 };
+
+    function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = rect.width; ch = rect.height;
+        canvas.width = Math.floor(cw * dpr);
+        canvas.height = Math.floor(ch * dpr);
+        const s = Math.min(cw / W, ch / H);
+        view = { s, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 };
+    }
+    window.addEventListener('resize', resize);
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73;
+    const sumGenes = g => GENE_KEYS.reduce((a, k) => a + g[k], 0);
+
+    // =========================================================================
+    // 4. HEREDITY: MAKING, NUDGING & BREEDING BUGS
+    // =========================================================================
+    const mutationSize = () => 0.1 + variety * 0.24;
+
+    // No bug may have more genes than the budget allows
+    function fitBudget(g) {
+        const total = sumGenes(g);
+        if (total > geneBudget) GENE_KEYS.forEach(k => { g[k] *= geneBudget / total; });
+        return g;
+    }
+
+    function mutate(g, chance) {
+        const m = mutationSize();
+        for (const k of GENE_KEYS) if (Math.random() < chance) g[k] = clamp(g[k] + gauss() * m, 0, GENE_MAX);
+        g.size = clamp(g.size + gauss() * m * 0.8, 0, GENE_MAX);
+        g.hue = (g.hue + gauss() * m * 14 + 720) % 360;
+        if (Math.random() < variety * 0.012) g.pattern = Math.floor(Math.random() * PATTERNS.length);
+        return fitBudget(g);
+    }
+
+    function buildPopulation() {
+        pop = Array.from({ length: SWARM_SIZE }, () => mutate({ ...dna }, 1));
+    }
+
+    function averageOf(list) {
+        const avg = {};
+        [...GENE_KEYS, 'size'].forEach(k => { avg[k] = list.reduce((a, g) => a + g[k], 0) / list.length; });
+        const sx = list.reduce((a, g) => a + Math.cos(g.hue * Math.PI / 180), 0);
+        const sy = list.reduce((a, g) => a + Math.sin(g.hue * Math.PI / 180), 0);
+        avg.hue = (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360;
+        const counts = PATTERNS.map((_, i) => list.filter(g => g.pattern === i).length);
+        avg.pattern = counts.indexOf(Math.max(...counts));
+        return avg;
+    }
+
+    // Bugs that got home come first (fastest first), then whoever got furthest
+    function rankBugs() {
+        const score = b => b.home ? 10 - b.homeTime / 100 : b.best;
+        return [...bugs].sort((a, b) => score(b) - score(a));
+    }
+
+    function breed(ranked) {
+        const parents = ranked.slice(0, 15).map(b => b.g);
+        const next = parents.slice(0, 4).map(g => ({ ...g }));   // the champions carry on unchanged
+        while (next.length < SWARM_SIZE) {
+            const mum = parents[Math.floor(Math.random() * parents.length)];
+            const dad = parents[Math.floor(Math.random() * parents.length)];
+            const baby = {};
+            for (const k in mum) baby[k] = Math.random() < 0.5 ? mum[k] : dad[k];
+            next.push(mutate(baby, 0.35));
+        }
+        return next;
+    }
+
+    // =========================================================================
+    // 5. TERRAIN GENERATION & SCENT MAP
+    // =========================================================================
+    function generateStage(num) {
+        const biome = num <= BIOMES.length ? BIOMES[num - 1] : wildBiome(num);
+        const rndCell = (lo, hi) => lo + CELL * Math.floor(Math.random() * ((hi - lo) / CELL + 1));
+
+        const nest = { x: 90, y: 160 + Math.random() * 320 };
+        const goal = { x: 910, y: 130 + Math.random() * 380 };
+        const walls = [], gaps = [];
+        const cols = biome.fortress ? 5 : Math.min(4, 2 + Math.floor(num / 3));
+        const gapH = 120;
+        let lastY = nest.y;
+        for (let c = 0; c < cols; c++) {
+            const x = Math.round((240 + c / (cols - 1) * 500) / CELL) * CELL;
+            let top;
+            if (biome.fortress) top = c % 2 ? 0 : H - gapH;
+            else do { top = rndCell(40, H - gapH - 40); } while (Math.abs(top + gapH / 2 - lastY) < 110);
+            lastY = top + gapH / 2;
+            gaps.push({ x: x + CELL / 2, y: lastY });
+
+            // A small crack that only tiny bugs can squeeze through
+            let crack = null;
+            if (num >= 2 && !biome.fortress) do { crack = rndCell(40, H - 80); } while (crack > top - 100 && crack < top + gapH + 60);
+            const addWall = (y1, y2) => {
+                if (y2 <= y1) return;
+                if (crack !== null && crack >= y1 && crack + 40 <= y2) {
+                    if (crack > y1) walls.push({ x, y: y1, w: CELL, h: crack - y1 });
+                    walls.push({ x, y: crack, w: CELL, h: 40, crack: true });
+                    if (y2 > crack + 40) walls.push({ x, y: crack + 40, w: CELL, h: y2 - crack - 40 });
+                } else walls.push({ x, y: y1, w: CELL, h: y2 - y1 });
+            };
+            addWall(0, top);
+            addWall(top + gapH, H);
+        }
+
+        // Hazards sit right in the gaps, so they really matter. A few more are scattered about.
+        const zones = [], frogs = [];
+        const place = biome.hazards.filter(h => h !== 'dark');
+        const addHazard = (type, x, y, r) => {
+            if (type === 'frog') {
+                frogs.push({ x: clamp(x - 45, 180, 820), y: clamp(y + (Math.random() - 0.5) * 60, 40, H - 40), wait: Math.random(), tongue: null });
+            } else zones.push({ type, x, y, r });
+        };
+        if (place.length) {
+            const shift = Math.floor(Math.random() * place.length);
+            gaps.forEach((g, i) => addHazard(place[(i + shift) % place.length], g.x, g.y, 88));
+            const extra = 2 + Math.min(3, Math.floor(num / 4));
+            for (let i = 0; i < extra; i++) {
+                addHazard(place[(i + shift + gaps.length) % place.length], 220 + Math.random() * 570, 90 + Math.random() * 460, 55 + Math.random() * 30);
+            }
+        }
+
+        const foods = [];
+        for (let i = 0; i < 8; i++) foods.push({ x: 180 + Math.random() * 640, y: 60 + Math.random() * 520, eaten: false });
+
+        world = { biome, nest, goal, walls, zones, frogs, foods, nav: null };
+        for (const f of foods) while (wallAt(f.x, f.y, false, 12)) f.x += 6;   // no food inside walls
+        world.nav = { big: buildScentMap(false), small: buildScentMap(true) };
+        history = [];
+        enterDesign();
+    }
+
+    function wildBiome(num) {
+        const all = ['mud', 'spikes', 'heat', 'cold', 'wind', 'frog'].sort(() => Math.random() - 0.5);
+        const dark = Math.random() < 0.3;
+        const hazards = all.slice(0, 2 + Math.floor(Math.random() * 2));
+        return { name: `Wild World #${num}`, bg: `hsl(${Math.floor(Math.random() * 360)}, 40%, 6%)`, hazards, dark,
+                 desc: `Watch out for ${hazards.map(h => HAZARDS[h].icon).join(' ')}${dark ? ' in the dark 🌑' : ''}! What will your bugs need?` };
+    }
+
+    function wallAt(x, y, small, pad) {
+        for (const w of world.walls) {
+            if (w.crack && small) continue;
+            if (x > w.x - pad && x < w.x + w.w + pad && y > w.y - pad && y < w.y + w.h + pad) return w;
+        }
+        return null;
+    }
+
+    function clearLine(x1, y1, x2, y2, small, pad) {
+        const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 8));
+        for (let i = 1; i <= n; i++) if (wallAt(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, small, pad)) return false;
+        return true;
+    }
+
+    // How far is every square from the nectar, and which way should a clever nose point?
+    function buildScentMap(small) {
+        const n = GW * GH, dist = new Float32Array(n).fill(Infinity), solid = new Uint8Array(n);
+        for (let i = 0; i < n; i++) solid[i] = wallAt((i % GW + 0.5) * CELL, (Math.floor(i / GW) + 0.5) * CELL, small, 0) ? 1 : 0;
+        const start = Math.floor(world.goal.y / CELL) * GW + Math.floor(world.goal.x / CELL);
+        dist[start] = 0;
+        const parent = new Int32Array(n).fill(-1), queue = [start], queued = new Uint8Array(n);
+        while (queue.length) {
+            const i = queue.shift(), cx = i % GW, cy = Math.floor(i / GW);
+            queued[i] = 0;
+            for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const x = cx + dx, y = cy + dy;
+                if ((!dx && !dy) || x < 0 || y < 0 || x >= GW || y >= GH) continue;
+                const j = y * GW + x;
+                if (solid[j] || (dx && dy && (solid[cy * GW + x] || solid[y * GW + cx]))) continue;
+                const d = dist[i] + (dx && dy ? 1.414 : 1) * CELL;
+                if (d < dist[j] - 0.01) {
+                    dist[j] = d; parent[j] = i;
+                    if (!queued[j]) { queued[j] = 1; queue.push(j); }
+                }
+            }
+        }
+        const aimX = new Float32Array(n), aimY = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const x = (i % GW + 0.5) * CELL, y = (Math.floor(i / GW) + 0.5) * CELL;
+            aimX[i] = world.goal.x; aimY[i] = world.goal.y;
+            if (parent[i] < 0) continue;
+            let p = parent[i], best = p;
+            for (let k = 0; k < 7 && parent[p] >= 0; k++) {
+                p = parent[p];
+                if (!clearLine(x, y, (p % GW + 0.5) * CELL, (Math.floor(p / GW) + 0.5) * CELL, small, 7)) break;
+                best = p;
+            }
+            aimX[i] = (best % GW + 0.5) * CELL; aimY[i] = (Math.floor(best / GW) + 0.5) * CELL;
+        }
+        return { dist, aimX, aimY };
+    }
+
+    const cellOf = (x, y) => clamp(Math.floor(y / CELL), 0, GH - 1) * GW + clamp(Math.floor(x / CELL), 0, GW - 1);
+
+    // =========================================================================
+    // 6. DESIGN CONTROLS
+    // =========================================================================
+    function buildSliders() {
+        const row = (key, label, sub, min, max, handler) => `
+            <div class="sl-group">
+                <div class="sl-head"><label for="s-${key}">${label} <span class="sl-sub">${sub}</span></label><span class="sl-val" id="v-${key}"></span></div>
+                <input type="range" id="s-${key}" min="${min}" max="${max}" step="1" oninput="${handler}">
+            </div>`;
+        $('gene-sliders').innerHTML = GENES.map(g => row(g.key, `${g.icon} ${g.name}`, g.sub, 0, GENE_MAX, `onTraitChange('${g.key}', this)`)).join('');
+        $('free-sliders').innerHTML =
+            row('size', '📏 Body Size', 'tiny = nippy, big = strong', 0, GENE_MAX, `onTraitChange('size', this)`) +
+            row('variety', '🎭 Variety', 'how different babies are', 0, 10, 'onVarietyChange(this)') +
+            row('hue', '🎨 Colour', '', 0, 359, `onTraitChange('hue', this)`);
+    }
+
+    const pointsLeft = () => geneBudget - sumGenes(dna);
+
+    // Moving a slider nudges that gene in every bug, keeping their differences
+    function onTraitChange(key, inputEl) {
+        if (phase !== 'design') return;
+        let want = parseInt(inputEl.value);
+        if (GENE_KEYS.includes(key)) want = Math.min(want, dna[key] + Math.max(0, pointsLeft()));
+        const delta = want - dna[key];
+        dna[key] = want;
+        for (const g of pop) g[key] = key === 'hue' ? (g.hue + delta + 360) % 360 : clamp(g[key] + delta, 0, GENE_MAX);
+        updateDesignUI();
+    }
+
+    function onVarietyChange(inputEl) {
+        if (phase !== 'design') return;
+        variety = parseInt(inputEl.value);
+        if (generation === 1) buildPopulation();   // later on it changes the next lot of babies
+        updateDesignUI();
+    }
+
+    function cyclePattern() {
+        if (phase !== 'design') return;
+        dna.pattern = (dna.pattern + 1) % PATTERNS.length;
+        pop.forEach(g => { g.pattern = dna.pattern; });
+        updateDesignUI();
+    }
+
+    function randomizeDNA() {
+        if (phase !== 'design') return;
+        GENE_KEYS.forEach(k => { dna[k] = 0; });
+        for (let rem = geneBudget; rem > 0;) {
+            const k = GENE_KEYS[Math.floor(Math.random() * GENE_KEYS.length)];
+            if (dna[k] < GENE_MAX) { dna[k]++; rem--; }
+        }
+        dna.size = Math.floor(Math.random() * 11);
+        dna.hue = Math.floor(Math.random() * 360);
+        dna.pattern = Math.floor(Math.random() * PATTERNS.length);
+        buildPopulation();
+        updateDesignUI();
+        playTone(440, 0.06);
+    }
+
+    function updateDesignUI() {
+        const left = Math.max(0, Math.floor(pointsLeft() + 0.05));
+        $('lbl-budget').innerText = `${left} / ${geneBudget}`;
+        $('lbl-budget').className = 'budget-pts' + (left === 0 ? ' empty' : (left <= 3 ? ' low' : ''));
+        [...GENE_KEYS, 'size', 'hue'].forEach(k => {
+            $(`s-${k}`).value = Math.round(dna[k]);
+            $(`v-${k}`).innerText = k === 'hue' ? '' : Math.round(dna[k]);
+        });
+        $('s-variety').value = variety;
+        $('v-variety').innerText = variety;
+        $('btn-pattern').innerText = `Pattern: ${PATTERNS[dna.pattern]}`;
+    }
+
+    function updateHud() {
+        $('pill-stage').innerText = `Stage ${stageNum}: ${world.biome.name}`;
+        $('pill-gen').innerText = `🥚 Generation ${generation}`;
+        $('pill-home').innerText = `🏠 ${homeCount} / ${HOME_TARGET}`;
+        $('pill-alive').innerText = `🐛 ${phase === 'running' ? bugs.filter(b => b.alive).length : SWARM_SIZE}`;
+        $('pill-crumbs').innerText = `🍪 ${crumbsLeft}`;
+        $('pill-stars').innerText = `⭐ ${Object.values(stageStars).reduce((a, b) => a + b, 0)}`;
+    }
+
+    function setDesignLocked(locked) {
+        [...GENE_KEYS, 'size', 'hue', 'variety'].forEach(k => { $(`s-${k}`).disabled = locked; });
+        ['btn-rand', 'btn-launch', 'btn-pattern'].forEach(id => { $(id).disabled = locked; });
+        $('btn-launch').innerText = locked ? '🐛 Go bugs, go!' : `🚀 Release ${SWARM_SIZE} Bugs`;
+        $('run-hint').classList.toggle('show', locked);
+        canvas.classList.toggle('can-drop', locked);
+    }
+
+    function enterDesign() {
+        phase = 'design';
+        bugs = []; crumbs = []; particles = [];
+        homeCount = 0; crumbsLeft = CRUMBS_PER_RUN;
+        world.foods.forEach(f => { f.eaten = false; });
+        world.frogs.forEach(f => { f.tongue = null; });
+        $('biome-brief').innerHTML = `<strong>${world.biome.name}</strong>${world.biome.desc}<br>Get <b style="color:var(--green)">${HOME_TARGET} bugs</b> home!`;
+        $('ov-result').classList.remove('show');
+        setDesignLocked(false);
+        updateDesignUI();
+        updateHud();
+    }
+
+    // =========================================================================
+    // 7. SIMULATION
+    // =========================================================================
+    function launchSwarm() {
+        if (phase !== 'design') return;
+        phase = 'running';
+        runTime = 0;
+        setDesignLocked(true);
+        bugs = pop.map(genes => {
+            const g = fitBudget({ ...genes });
+            const maxEnergy = 58 + g.stamina * 14 + g.size * 5;
+            const x = world.nest.x + (Math.random() - 0.5) * 50, y = world.nest.y + (Math.random() - 0.5) * 50;
+            const small = g.size <= 3;
+            return {
+                g, x, y, small, climber: g.climb >= 3,
+                angle: (Math.random() - 0.5) * 2.4,
+                moveSpeed: (48 + g.speed * 11 - g.armor * 2) * (1.14 - g.size * 0.028),
+                energy: maxEnergy, maxEnergy,
+                alive: true, home: false, homeTime: 0, best: 0, travelled: 0,
+                startDist: world.nav[small ? 'small' : 'big'].dist[cellOf(x, y)],
+                dist: 0, harm: {}, cause: null, gliding: false, climbing: false, ate: new Set(),
+                legPhase: Math.random() * 6
+            };
+        });
+        updateHud();
+        playTone(520, 0.12, 'triangle');
+    }
+
+    function dropCrumb(x, y) {
+        if (phase !== 'running' || crumbsLeft <= 0 || x < 0 || y < 0 || x > W || y > H || wallAt(x, y, false, 4)) return;
+        crumbsLeft--;
+        crumbs.push({ x, y, bites: 15, life: 7 });
+        addParticles(x, y, '#ff9100', 6);
+        playTone(660, 0.07);
+        updateHud();
+    }
+    canvas.addEventListener('pointerdown', e => {
+        const r = canvas.getBoundingClientRect();
+        dropCrumb((e.clientX - r.left - view.ox) / view.s, (e.clientY - r.top - view.oy) / view.s);
+    });
+
+    function addParticles(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 3;
+            particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1.0, color });
+        }
+    }
+
+    function turnTowards(b, angle, amount) {
+        let diff = (angle - b.angle) % (Math.PI * 2);
+        if (diff > Math.PI) diff -= Math.PI * 2;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        b.angle += diff * Math.min(1, amount);
+    }
+
+    function loseBug(b, cause) {
+        b.alive = false;
+        b.cause = cause;
+        addParticles(b.x, b.y, '#ff4081', 4);
+    }
+
+    // Work out the main reason a worn-out bug didn't make it
+    function whyTired(b) {
+        let worst = null, amount = b.maxEnergy * 0.22;
+        for (const k in b.harm) if (b.harm[k] > amount) { worst = k; amount = b.harm[k]; }
+        if (worst) return worst;
+        if (b.travelled > 0 && b.best * b.startDist / b.travelled < 0.55) return world.biome.dark && b.g.glow < 6 ? 'dark' : 'lost';
+        return 'tired';
+    }
+
+    function moveBug(b, dx, dy) {
+        const free = (x, y) => b.climber || !wallAt(x, y, b.small, 5);
+        const nx = clamp(b.x + dx, 8, W - 8), ny = clamp(b.y + dy, 8, H - 8);
+        if (free(nx, ny)) { b.x = nx; b.y = ny; }
+        else if (free(nx, b.y)) b.x = nx;     // slide along walls instead of getting stuck
+        else if (free(b.x, ny)) b.y = ny;
+    }
+
+    function stepFrogs(dt) {
+        for (const f of world.frogs) {
+            if (f.tongue && (f.tongue.t -= dt) <= 0) f.tongue = null;
+            f.wait -= dt;
+            if (f.wait > 0) continue;
+            const near = bugs.filter(b => b.alive && Math.hypot(b.x - f.x, b.y - f.y) < 115);
+            if (!near.length) continue;
+            f.wait = 0.32;
+            const b = near[Math.floor(Math.random() * near.length)];
+            const crowd = Math.min(8, near.length - 1);
+            const chance = 0.88 - b.g.camo * 0.095 + b.g.glow * 0.03 + (b.g.size - 5) * 0.03 - crowd * b.g.team * 0.005;
+            if (Math.random() < clamp(chance, 0.02, 0.95)) {
+                f.tongue = { x: b.x, y: b.y, t: 0.16 };
+                loseBug(b, 'frog');
+            }
+        }
+    }
+
+    function stepSimulation(dt) {
+        runTime += dt;
+        const { goal, zones, foods, biome } = world;
+        stepFrogs(dt);
+        crumbs = crumbs.filter(c => (c.life -= dt) > 0 && c.bites > 0);
+
+        for (const b of bugs) {
+            if (!b.alive) continue;
+            const g = b.g, nav = world.nav[b.small ? 'small' : 'big'], cell = cellOf(b.x, b.y);
+            const straight = Math.hypot(goal.x - b.x, goal.y - b.y);
+            b.dist = nav.dist[cell] < Infinity ? nav.dist[cell] : straight;
+            b.best = Math.max(b.best, 1 - b.dist / b.startDist);
+
+            // --- What does the ground do to this bug? ---
+            let speed = b.moveSpeed, push = 0;
+            let drain = 2.6 + b.moveSpeed * 0.032 + g.glow * 0.08;
+            const hurt = (type, amount) => { drain += amount; b.harm[type] = (b.harm[type] || 0) + amount * dt; };
+            b.gliding = false;
+            const under = new Set();
+            for (const z of zones) if (Math.hypot(b.x - z.x, b.y - z.y) < z.r) under.add(z.type);
+            if (under.has('mud')) {
+                speed *= Math.min(1, 0.2 + g.wings * 0.12);
+                hurt('mud', Math.max(0, 13 - g.wings * 1.9));
+                b.gliding = g.wings >= 3;
+            }
+            if (under.has('spikes')) hurt('spikes', Math.max(0.5, 34 - g.armor * 5.6));
+            if (under.has('heat')) hurt('heat', Math.max(0.5, 34 - g.thermal * 5.6));
+            if (under.has('cold')) hurt('cold', Math.max(0.5, 34 - g.thermal * 5.6));
+            if (under.has('wind')) {
+                const slip = 1 - clamp(g.climb * 0.12 + (g.size - 4) * 0.06, 0, 0.95);
+                push = 78 * slip * (1 + g.wings * 0.05);
+                hurt('wind', 16 * slip);
+            }
+            b.climbing = b.climber && !!wallAt(b.x, b.y, b.small, 2);
+            if (b.climbing) { speed *= 0.04 + g.climb * 0.035; drain += 9; }
+
+            // --- Which way? Better antennae turn harder towards the scent and wobble less. ---
+            const nose = clamp(g.sense / 10 * (biome.dark ? 0.12 + g.glow * 0.13 : 1), 0, 1);
+            const aimX = b.climber || straight < 60 ? goal.x : nav.aimX[cell];
+            const aimY = b.climber || straight < 60 ? goal.y : nav.aimY[cell];
+            turnTowards(b, Math.atan2(aimY - b.y, aimX - b.x), (0.25 + nose * 6) * dt);
+            b.angle += (Math.random() - 0.5) * (0.08 + (1 - nose) * 0.75);
+
+            // --- Follow a friend who is closer to home ---
+            if (g.team >= 0.5) {
+                let friend = null, close = 45 + g.team * 11;
+                for (const o of bugs) {
+                    if (o === b || !o.alive) continue;
+                    const d = Math.abs(o.x - b.x) + Math.abs(o.y - b.y);
+                    if (d < close && o.dist < b.dist - 6) { friend = o; close = d; }
+                }
+                if (friend) {
+                    if (b.climber || clearLine(b.x, b.y, friend.x, friend.y, b.small, 5))
+                        turnTowards(b, Math.atan2(friend.y - b.y, friend.x - b.x), g.team * 0.3 * dt);
+                    drain *= 1 - g.team * 0.025;
+                }
+            }
+
+            // --- Crumbs dropped by the player ---
+            for (const c of crumbs) {
+                if (b.ate.has(c)) continue;
+                const d = Math.hypot(c.x - b.x, c.y - b.y);
+                if (d < 14 && c.bites > 0) {
+                    c.bites--; b.ate.add(c);
+                    b.energy = Math.min(b.maxEnergy, b.energy + 28);
+                } else if (d < 150 && clearLine(b.x, b.y, c.x, c.y, b.small, 5)) {
+                    turnTowards(b, Math.atan2(c.y - b.y, c.x - b.x), 9 * dt);
+                    break;
+                }
+            }
+
+            moveBug(b, (Math.cos(b.angle) * speed - push) * dt, Math.sin(b.angle) * speed * dt);
+            b.travelled += speed * dt;
+            b.legPhase += dt * (8 + speed * 0.12);
+
+            for (const f of foods) {
+                if (!f.eaten && Math.hypot(b.x - f.x, b.y - f.y) < 13) {
+                    f.eaten = true;
+                    b.energy = Math.min(b.maxEnergy, b.energy + 40);
+                    addParticles(f.x, f.y, '#00e676', 6);
+                }
+            }
+
+            if (straight < 28) {
+                b.alive = false; b.home = true; b.homeTime = runTime;
+                homeCount++;
+                addParticles(goal.x, goal.y, '#00e676', 5);
+                playTone(homeCount === HOME_TARGET ? 1040 : 420 + homeCount * 9, homeCount === HOME_TARGET ? 0.35 : 0.08, 'triangle');
+                continue;
+            }
+            b.energy -= drain * dt;
+            if (b.energy <= 0) loseBug(b, whyTired(b));
+        }
+
+        if (!bugs.some(b => b.alive)) finishRun();
+    }
+
+    // =========================================================================
+    // 8. RESULTS & EVOLUTION REPORT
+    // =========================================================================
+    function finishRun() {
+        phase = 'result';
+        history.push(homeCount);
+        const won = homeCount >= HOME_TARGET;
+        const stars = homeCount >= 45 ? 3 : homeCount >= 30 ? 2 : won ? 1 : 0;
+        stageStars[stageNum] = Math.max(stageStars[stageNum] || 0, stars);
+
+        const ranked = rankBugs();
+        babies = breed(ranked);
+        const before = averageOf(bugs.map(b => b.g)), after = averageOf(babies);
+
+        const passed = stageStars[stageNum] > 0;
+        $('res-title').innerText = won ? '🎉 THEY MADE IT!' : '🥚 SO CLOSE!';
+        if (!won && homeCount < 5) $('res-title').innerText = '🥚 TIME TO EVOLVE!';
+        $('res-title').style.color = won ? 'var(--green)' : 'var(--yellow)';
+        $('res-stars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? '' : 'off'}">⭐</span>`).join('');
+        $('res-sub').innerText = won
+            ? `${homeCount} of ${SWARM_SIZE} bugs got home!` + (stars < 3 ? ` Get ${stars === 1 ? 30 : 45} home for another star.` : ' Brilliant breeding!')
+            : `${homeCount} got home. You need ${HOME_TARGET}. The best bugs are having babies, so try again!`;
+
+        const counts = {};
+        bugs.forEach(b => { if (b.cause) counts[b.cause] = (counts[b.cause] || 0) + 1; });
+        const causes = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        $('res-report').innerHTML = `<h4>What happened</h4><div>🏠 <b>${homeCount}</b> got home</div>` +
+            causes.slice(0, 4).map(([c, n]) => `<div>${HAZARDS[c].icon} <b>${n}</b> ${HAZARDS[c].word}</div>`).join('') +
+            (causes.length ? `<div class="tip">💡 ${HAZARDS[causes[0][0]].tip}</div>` : '') +
+            (history.length > 1 ? `<div style="color:var(--muted); margin-top:6px;">Home each go: ${history.slice(-6).join(' → ')}</div>` : '');
+
+        const changes = [...GENES, { key: 'size', icon: '📏', name: 'Body Size' }]
+            .map(t => ({ t, d: after[t.key] - before[t.key] }))
+            .filter(c => Math.abs(c.d) >= 0.15)
+            .sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 4);
+        $('res-evo').innerHTML = `<h4>Champion &amp; babies</h4><div>The top 15 bugs are the parents. Their babies have:</div>` +
+            (changes.length ? changes.map(c => `<div>${c.t.icon} ${c.t.name} <span class="${c.d > 0 ? 'up' : 'down'}">${c.d > 0 ? '▲ more' : '▼ less'} (${before[c.t.key].toFixed(1)} → ${after[c.t.key].toFixed(1)})</span></div>`).join('')
+                            : '<div>About the same genes. This family suits this world!</div>');
+        champCtx.clearRect(0, 0, 160, 160);
+        drawBugSprite(champCtx, 72, 80, -0.35, ranked[0].g, 2.6, 1, false);
+
+        $('btn-again').innerText = passed ? (stageStars[stageNum] < 3 ? '🔁 Again, for more stars' : '🔁 Play again') : '🥚 Hatch the babies & try again';
+        $('btn-again').classList.toggle('primary', !passed);
+        $('btn-next').style.display = passed ? '' : 'none';
+        $('ov-result').classList.add('show');
+        setDesignLocked(true);
+        $('run-hint').classList.remove('show');
+        updateHud();
+        playTone(won ? 780 : 300, 0.25, 'triangle');
+    }
+
+    function hatchBabies() {
+        pop = babies;
+        dna = averageOf(pop);
+        generation++;
+    }
+
+    // =========================================================================
+    // 9. BUG RENDERER (same drawing in preview & swarm)
+    // =========================================================================
+    function drawBugSprite(c, x, y, angle, g, scale, legPhase, gliding, energyPct = 1) {
+        const v = k => g[k] / 2;                      // genes are 0-10, drawing uses 0-5
+        const s = scale * (0.55 + g.size * 0.09);
+        c.save();
+        c.translate(x, y);
+        c.rotate(angle);
+        c.scale(s, s);
+
+        const rx = 6.4 + v('stamina') * 0.95, ry = 4.4 + v('stamina') * 0.7;
+
+        if (g.glow > 0.8) {                           // glow tail
+            const r = 5 + g.glow * 1.3;
+            const grad = c.createRadialGradient(-rx - 2, 0, 0, -rx - 2, 0, r);
+            grad.addColorStop(0, `rgba(240,255,130,${0.35 + g.glow * 0.06})`);
+            grad.addColorStop(1, 'rgba(240,255,130,0)');
+            c.fillStyle = grad;
+            c.beginPath(); c.arc(-rx - 2, 0, r, 0, Math.PI * 2); c.fill();
+        }
+        if (g.thermal > 0.8) {                        // woolly coat
+            c.strokeStyle = `rgba(255, 190, 120, ${0.35 + g.thermal * 0.06})`;
+            c.lineWidth = 1.2;
+            c.beginPath();
+            const fuzz = 1.2 + g.thermal * 0.5;
+            for (let a = 0; a < Math.PI * 2; a += 0.35) {
+                c.moveTo(-1.5 + Math.cos(a) * rx, Math.sin(a) * ry);
+                c.lineTo(-1.5 + Math.cos(a) * (rx + fuzz), Math.sin(a) * (ry + fuzz));
+            }
+            c.stroke();
+        }
+
+        const legLen = 4 + v('speed') * 2;            // legs, with sticky toes
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 1.3;
+        c.lineCap = 'round';
+        for (let i = -1; i <= 1; i++) {
+            const swing = Math.sin(legPhase + i * 2.1) * (1.8 + v('speed') * 0.35), lx = i * 3.8;
+            const reach = ry * 0.5 + legLen * 0.65 + 1;
+            c.beginPath();
+            c.moveTo(lx, -ry * 0.5); c.lineTo(lx + swing, -reach);
+            c.moveTo(lx, ry * 0.5); c.lineTo(lx - swing, reach);
+            c.stroke();
+            if (g.climb > 0.8) {
+                c.fillStyle = '#7dffb2';
+                c.beginPath();
+                c.arc(lx + swing, -reach, 0.6 + g.climb * 0.17, 0, Math.PI * 2);
+                c.arc(lx - swing, reach, 0.6 + g.climb * 0.17, 0, Math.PI * 2);
+                c.fill();
+            }
+        }
+
+        const body = () => { c.beginPath(); c.ellipse(-1.5, 0, rx, ry, 0, 0, Math.PI * 2); };
+        c.fillStyle = `hsl(${g.hue}, ${88 - g.camo * 5}%, ${60 - g.camo * 2}%)`;
+        body(); c.fill();
+        c.save(); body(); c.clip();
+        c.fillStyle = `hsl(${(g.hue + 40) % 360}, 80%, 30%)`;
+        if (g.pattern === 1) {
+            [[-5, -2.2], [-1, 2.6], [2, -2], [-6, 2.4]].forEach(p => { c.beginPath(); c.arc(p[0], p[1], 1.4, 0, Math.PI * 2); c.fill(); });
+        } else if (g.pattern === 2) {
+            for (let i = -8; i <= 4; i += 4) c.fillRect(i, -ry, 1.7, ry * 2);
+        }
+        if (g.camo > 0.8) {                           // leafy patches
+            c.fillStyle = `rgba(74, 124, 60, ${0.25 + g.camo * 0.07})`;
+            [[-7, -2], [-3, 3], [0, -3], [4, 2], [-1, 0]].forEach((p, i) => { c.beginPath(); c.ellipse(p[0], p[1], 1.4 + g.camo * 0.2, 1 + g.camo * 0.14, i, 0, Math.PI * 2); c.fill(); });
+        }
+        c.restore();
+        if (g.armor > 0.8) {                          // shell plates
+            body();
+            c.strokeStyle = '#f8fafc';
+            c.lineWidth = 0.7 + v('armor') * 0.5;
+            c.stroke();
+            if (g.armor >= 4) {
+                c.strokeStyle = 'rgba(226, 232, 240, 0.8)';
+                c.lineWidth = 1.1;
+                c.beginPath();
+                c.moveTo(-2, -ry * 0.9); c.lineTo(-2, ry * 0.9);
+                c.moveTo(-5.5, -ry * 0.75); c.lineTo(-5.5, ry * 0.75);
+                c.stroke();
+            }
+        }
+
+        const hx = rx * 0.85;                         // head & eyes
+        c.fillStyle = '#334155';
+        c.beginPath(); c.arc(hx, 0, 3.6, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(hx + 1.5, -1.6, 1.1, 0, Math.PI * 2); c.arc(hx + 1.5, 1.6, 1.1, 0, Math.PI * 2); c.fill();
+
+        const antLen = 3.5 + v('sense') * 2.8, spread = 2.5 + v('sense') * 0.85;
+        c.strokeStyle = '#ffeb3b';
+        c.lineWidth = 1.25;
+        c.beginPath();
+        c.moveTo(hx + 2, -1.5); c.quadraticCurveTo(hx + antLen * 0.6, -spread, hx + antLen, -spread * 1.15);
+        c.moveTo(hx + 2, 1.5); c.quadraticCurveTo(hx + antLen * 0.6, spread, hx + antLen, spread * 1.15);
+        c.stroke();
+        if (g.team > 0.8) {                           // friendly pink antenna tips
+            c.fillStyle = '#ff7eb6';
+            c.beginPath();
+            c.arc(hx + antLen, -spread * 1.15, 0.7 + g.team * 0.17, 0, Math.PI * 2);
+            c.arc(hx + antLen, spread * 1.15, 0.7 + g.team * 0.17, 0, Math.PI * 2);
+            c.fill();
+        }
+
+        if (g.wings > 0.8) {
+            const flap = gliding ? Math.sin(simTime * 36) * 0.5 : Math.sin(simTime * 8 + legPhase) * 0.14;
+            const wl = 5.5 + v('wings') * 2.7;
+            c.fillStyle = 'rgba(179, 136, 255, 0.6)';
+            c.strokeStyle = 'rgba(233, 213, 255, 0.75)';
+            c.lineWidth = 0.8;
+            for (const side of [-1, 1]) {
+                c.save(); c.rotate(side * (0.65 - flap));
+                c.beginPath(); c.ellipse(-1, side * wl * 0.55, 3, wl * 0.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.restore();
+            }
+        }
+        c.restore();
+
+        if (energyPct < 0.6) {
+            c.fillStyle = 'rgba(0,0,0,0.55)';
+            c.fillRect(x - 7, y - 14, 14, 2.5);
+            c.fillStyle = energyPct > 0.3 ? '#00e676' : '#ff4081';
+            c.fillRect(x - 7, y - 14, 14 * Math.max(0, energyPct), 2.5);
+        }
+    }
+
+    // =========================================================================
+    // 10. WORLD RENDERER
+    // =========================================================================
+    function emoji(icon, x, y, size) {
+        ctx.font = `${size}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(icon, x, y);
+    }
+
+    function renderBeacon(p, r, color, label) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.18; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Courier New'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(label, p.x, p.y);
+    }
+
+    function renderWorld() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#05070c';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.ox, dpr * view.oy);
+        ctx.fillStyle = world.biome.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+        for (let y = 0; y <= H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+
+        for (const z of world.zones) {
+            const h = HAZARDS[z.type];
+            ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+            ctx.fillStyle = h.fill; ctx.fill();
+            ctx.strokeStyle = h.line; ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+            const blow = z.type === 'wind' ? -((simTime * 40) % 50) + 25 : 0;
+            emoji(h.icon, z.x + blow, z.y, 22);
+        }
+
+        for (const w of world.walls) {
+            ctx.fillStyle = w.crack ? '#0b0f18' : '#26334a';
+            ctx.strokeStyle = w.crack ? '#64748b' : '#475569';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(w.x, w.y, w.w, w.h);
+            if (w.crack) ctx.setLineDash([3, 3]);
+            ctx.strokeRect(w.x, w.y, w.w, w.h);
+            ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = '#00e676';
+        for (const f of world.foods) if (!f.eaten) { ctx.beginPath(); ctx.arc(f.x, f.y, 4.5, 0, Math.PI * 2); ctx.fill(); }
+
+        renderBeacon(world.nest, 30, '#00e5ff', 'NEST');
+        renderBeacon(world.goal, 28 + Math.sin(simTime * 5) * 4, '#00e676', 'HOME');
+
+        for (const c of crumbs) {
+            ctx.globalAlpha = Math.min(1, c.life);
+            emoji('🍪', c.x, c.y, 13 + c.bites * 0.6);
+            ctx.globalAlpha = 1;
+        }
+
+        const boost = Math.max(1, 0.62 / view.s);     // keep bugs visible on small screens
+        for (const b of bugs) if (b.alive) drawBugSprite(ctx, b.x, b.y, b.angle, b.g, 0.95 * boost, b.legPhase, b.gliding, b.energy / b.maxEnergy);
+
+        for (const f of world.frogs) {
+            if (f.tongue) {
+                ctx.strokeStyle = '#ff6b8a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.tongue.x, f.tongue.y); ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(120, 255, 120, 0.14)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(f.x, f.y, 115, 0, Math.PI * 2); ctx.stroke();
+            emoji('🐸', f.x, f.y, 34);
+        }
+
+        if (world.biome.dark) renderDarkness();
+
+        for (const p of particles) {
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function renderDarkness() {
+        dCtx.setTransform(1, 0, 0, 1, 0, 0);
+        dCtx.globalCompositeOperation = 'source-over';
+        dCtx.clearRect(0, 0, W / 2, H / 2);
+        dCtx.fillStyle = 'rgba(0, 0, 8, 0.74)';
+        dCtx.fillRect(0, 0, W / 2, H / 2);
+        dCtx.globalCompositeOperation = 'destination-out';
+        const light = (x, y, r, a) => {
+            const grad = dCtx.createRadialGradient(x / 2, y / 2, 0, x / 2, y / 2, r / 2);
+            grad.addColorStop(0, `rgba(0,0,0,${a})`); grad.addColorStop(1, 'rgba(0,0,0,0)');
+            dCtx.fillStyle = grad;
+            dCtx.fillRect((x - r) / 2, (y - r) / 2, r, r);
+        };
+        light(world.nest.x, world.nest.y, 90, 1);
+        light(world.goal.x, world.goal.y, 110, 1);
+        crumbs.forEach(c => light(c.x, c.y, 60, 0.8));
+        bugs.forEach(b => { if (b.alive) light(b.x, b.y, 16 + b.g.glow * 10, 0.5 + b.g.glow * 0.05); });
+        ctx.drawImage(darkCanvas, 0, 0, W, H);
+    }
+
+    function renderPreview() {
+        pCtx.clearRect(0, 0, 180, 180);
+        drawBugSprite(pCtx, 80, 90, -0.35 + Math.sin(simTime * 2) * 0.12, dna, 2.7, simTime * 9, dna.wings >= 3);
+        fCtx.clearRect(0, 0, 560, 96);
+        for (let i = 0; i < 8 && i < pop.length; i++) drawBugSprite(fCtx, 32 + i * 69, 48, 0, pop[i * 7], 1.35, simTime * 6 + i, false);
+    }
+
+    // =========================================================================
+    // 11. GAME FLOW & MAIN LOOP
+    // =========================================================================
+    function hatchAndRetry() {
+        if (phase !== 'result') return;
+        hatchBabies();
+        enterDesign();
+    }
+
+    function advanceStage() {
+        if (phase !== 'result') return;
+        hatchBabies();
+        stageNum++;
+        geneBudget = Math.min(46, geneBudget + 3);
+        generateStage(stageNum);
+    }
+
+    function startNewGame() {
+        stageNum = 1; generation = 1; variety = 4;
+        geneBudget = START_BUDGET;
+        stageStars = {};
+        dna = { ...START_DNA };
+        buildPopulation();
+        generateStage(1);
+    }
+
+    function cycleSpeed() {
+        simSpeed = simSpeed % 3 + 1;
+        $('btn-speed').innerText = `⚡ ${simSpeed}×`;
+    }
+
+    const STEP = 1 / 60;
+    let lastTime = performance.now(), owed = 0;
+    function loop(now) {
+        const dt = clamp((now - lastTime) / 1000, 0, 0.05);
+        lastTime = now;
+        simTime += dt;
+
+        if (phase === 'running') {
+            for (owed += dt * simSpeed; owed >= STEP && phase === 'running'; owed -= STEP) stepSimulation(STEP);
+            if (phase === 'running') updateHud();
+        } else owed = 0;
+
+        for (const p of particles) { p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.life -= dt * 2.2; }
+        particles = particles.filter(p => p.life > 0);
+
+        renderWorld();
+        renderPreview();
+        requestAnimationFrame(loop);
+    }
+
+    // --- BOOT ---
+    buildSliders();
+    resize();
+    startNewGame();
+    requestAnimationFrame(loop);
+</script>
+</body>
+</html>

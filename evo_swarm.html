@@ -264,6 +264,11 @@
         .btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .pill.home { color: var(--green); border-color: rgba(0, 230, 118, 0.4); }
         .pill.crumbs { color: var(--orange); border-color: rgba(255, 145, 0, 0.4); }
+        .threats { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: bold; }
+        .threats .row { display: flex; align-items: center; gap: 6px; }
+        .threats .bar { flex: 1; height: 7px; background: #0b0f18; border-radius: 4px; overflow: hidden; }
+        .threats .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--yellow), var(--pink)); }
+        .threats .note { color: var(--orange); font-size: 11px; line-height: 1.4; }
         #familyCanvas { width: 100%; height: 48px; background: #0b0f18; border: 1px solid var(--border); border-radius: 8px; }
         #s-hue { background: linear-gradient(90deg, hsl(0,85%,60%), hsl(60,85%,60%), hsl(120,85%,60%), hsl(180,85%,60%), hsl(240,85%,60%), hsl(300,85%,60%), hsl(360,85%,60%)); }
         .launch-wrap { position: sticky; bottom: -12px; margin: 0 -12px -12px; padding: 10px 12px 12px; background: var(--panel); border-top: 1px solid var(--border); z-index: 5; }
@@ -320,6 +325,7 @@
                     <canvas id="previewCanvas" width="180" height="180"></canvas>
                     <div class="biome-brief" id="biome-brief"></div>
                 </div>
+                <div class="threats" id="threats"></div>
                 <canvas id="familyCanvas" width="560" height="96" title="Some of your swarm. Every bug is different!"></canvas>
             </div>
 
@@ -456,9 +462,10 @@
     let pop = [];                      // the real genes of each of the 60 bugs
     let babies = [];                   // next generation, waiting to hatch
     let stageStars = {};
+    let seenBiomes = [];
     let history = [];                  // bugs home, per generation, on this map
 
-    let world = { biome: BIOMES[0], nest: { x: 90, y: 320 }, goal: { x: 910, y: 320 }, walls: [], zones: [], frogs: [], foods: [], nav: null };
+    let world = { biome: BIOMES[0], power: {}, nest: { x: 90, y: 320 }, goal: { x: 910, y: 320 }, walls: [], zones: [], frogs: [], foods: [], nav: null };
     let bugs = [], crumbs = [], particles = [];
     let crumbsLeft = CRUMBS_PER_RUN, homeCount = 0, runTime = 0, simTime = 0;
 
@@ -545,8 +552,34 @@
     // =========================================================================
     // 5. TERRAIN GENERATION & SCENT MAP
     // =========================================================================
+    // Which gene beats which hazard, and how well does this swarm cope already?
+    const COPE = {
+        mud: g => g.wings, spikes: g => g.armor, heat: g => g.thermal, cold: g => g.thermal, frog: g => g.camo,
+        wind: g => g.climb + Math.max(0, g.size - 4) * 0.5, dark: g => g.glow, maze: g => Math.max(g.climb, g.stamina - 3)
+    };
+    const testsOf = biome => biome.fortress ? ['maze'] : biome.hazards;
+
+    // Nature picks the unseen world this swarm is worst prepared for. Garden is first, Chaos is last.
+    function pickBiome(num) {
+        if (num === 1) return BIOMES[0];
+        if (num === BIOMES.length) return BIOMES[BIOMES.length - 1];
+        if (num > BIOMES.length) return wildBiome(num);
+        const cope = b => testsOf(b).reduce((a, t) => a + COPE[t](dna), 0) / testsOf(b).length + (testsOf(b).length > 1 ? 3 : 0) + Math.random() * 0.8;
+        const unseen = BIOMES.slice(1, -1).filter(b => !seenBiomes.includes(b.name));
+        return unseen.map(b => ({ b, c: cope(b) })).sort((a, b) => a.c - b.c)[0].b;
+    }
+
+    // Hazard strength = roughly the gene level needed. Always a step beyond what the swarm has now.
+    function hazardPower(biome, num) {
+        const tests = testsOf(biome), cap = [9, 9, 7, 6, 5, 4][Math.min(5, tests.length)];
+        const power = {};
+        tests.forEach(t => { power[t] = clamp(COPE[t](dna) + 2.5, Math.min(cap, 4.5 + num * 0.3), cap); });
+        return power;
+    }
+
     function generateStage(num) {
-        const biome = num <= BIOMES.length ? BIOMES[num - 1] : wildBiome(num);
+        const biome = pickBiome(num), power = hazardPower(biome, num);
+        seenBiomes.push(biome.name);
         const rndCell = (lo, hi) => lo + CELL * Math.floor(Math.random() * ((hi - lo) / CELL + 1));
 
         const nest = { x: 90, y: 160 + Math.random() * 320 };
@@ -591,14 +624,18 @@
             gaps.forEach((g, i) => addHazard(place[(i + shift) % place.length], g.x, g.y, 88));
             const extra = 2 + Math.min(3, Math.floor(num / 4));
             for (let i = 0; i < extra; i++) {
-                addHazard(place[(i + shift + gaps.length) % place.length], 220 + Math.random() * 570, 90 + Math.random() * 460, 55 + Math.random() * 30);
+                let x = 220 + Math.random() * 570, y = 90 + Math.random() * 460;
+                const cracks = walls.filter(w => w.crack);
+                if (dna.climb >= 3) y = nest.y + (goal.y - nest.y) * (x - nest.x) / (goal.x - nest.x);   // guard the climbers' short cut
+                else if (dna.size <= 3.5 && cracks[i]) { x = cracks[i].x + 10; y = cracks[i].y + 20; }        // guard the tiny bugs' cracks
+                addHazard(place[(i + shift + gaps.length) % place.length], x, y, 60 + Math.random() * 30);
             }
         }
 
         const foods = [];
         for (let i = 0; i < 8; i++) foods.push({ x: 180 + Math.random() * 640, y: 60 + Math.random() * 520, eaten: false });
 
-        world = { biome, nest, goal, walls, zones, frogs, foods, nav: null };
+        world = { biome, power, nest, goal, walls, zones, frogs, foods, nav: null };
         for (const f of foods) while (wallAt(f.x, f.y, false, 12)) f.x += 6;   // no food inside walls
         world.nav = { big: buildScentMap(false), small: buildScentMap(true) };
         history = [];
@@ -606,11 +643,12 @@
     }
 
     function wildBiome(num) {
-        const all = ['mud', 'spikes', 'heat', 'cold', 'wind', 'frog'].sort(() => Math.random() - 0.5);
-        const dark = Math.random() < 0.3;
-        const hazards = all.slice(0, 2 + Math.floor(Math.random() * 2));
+        const count = 2 + Math.floor(Math.random() * 2);
+        const hazards = ['mud', 'spikes', Math.random() < 0.5 ? 'heat' : 'cold', 'wind', 'frog', 'dark']
+            .map(t => ({ t, c: COPE[t](dna) + Math.random() * 2.5 })).sort((a, b) => a.c - b.c).slice(0, count).map(o => o.t);
+        const dark = hazards.includes('dark');
         return { name: `Wild World #${num}`, bg: `hsl(${Math.floor(Math.random() * 360)}, 40%, 6%)`, hazards, dark,
-                 desc: `Watch out for ${hazards.map(h => HAZARDS[h].icon).join(' ')}${dark ? ' in the dark 🌑' : ''}! What will your bugs need?` };
+                 desc: `Watch out for ${hazards.map(h => HAZARDS[h].icon).join(' ')}! What will your bugs need?` };
     }
 
     function wallAt(x, y, small, pad) {
@@ -755,6 +793,14 @@
         canvas.classList.toggle('can-drop', locked);
     }
 
+    // Shows how strong each danger is. Working out which gene beats it is the puzzle!
+    function renderThreats() {
+        const names = { mud: '🌊 Mud', spikes: '🌵 Thorns', heat: '🔥 Heat', cold: '❄️ Cold', wind: '💨 Wind', frog: '🐸 Frogs', dark: '🌑 Darkness', maze: '🧱 Long maze' };
+        const rows = Object.entries(world.power).map(([t, p]) =>
+            `<div class="row"><span>${names[t]}</span><span class="bar"><i style="width:${p * 10}%"></i></span><span>${Math.round(p)}</span></div>`).join('');
+        $('threats').innerHTML = rows && rows + '<div class="note">🌍 Nature found your swarm\'s weak spot! Take points from genes you don\'t need here.</div>';
+    }
+
     function enterDesign() {
         phase = 'design';
         bugs = []; crumbs = []; particles = [];
@@ -762,6 +808,7 @@
         world.foods.forEach(f => { f.eaten = false; });
         world.frogs.forEach(f => { f.tongue = null; });
         $('biome-brief').innerHTML = `<strong>${world.biome.name}</strong>${world.biome.desc}<br>Get <b style="color:var(--green)">${HOME_TARGET} bugs</b> home!`;
+        renderThreats();
         $('ov-result').classList.remove('show');
         setDesignLocked(false);
         updateDesignUI();
@@ -853,10 +900,11 @@
             if (f.wait > 0) continue;
             const near = bugs.filter(b => b.alive && Math.hypot(b.x - f.x, b.y - f.y) < 115);
             if (!near.length) continue;
-            f.wait = 0.32;
+            const k = (world.power.frog || 6) / 6;
             const b = near[Math.floor(Math.random() * near.length)];
+            f.wait = 0.32 / k / Math.max(1, b.moveSpeed / 88);
             const crowd = Math.min(8, near.length - 1);
-            const chance = 0.88 - b.g.camo * 0.095 + b.g.glow * 0.03 + (b.g.size - 5) * 0.03 - crowd * b.g.team * 0.005;
+            const chance = 0.88 - b.g.camo * 0.095 / k + b.g.glow * 0.03 + (b.g.size - 5) * 0.03 - crowd * b.g.team * 0.005;
             if (Math.random() < clamp(chance, 0.02, 0.95)) {
                 f.tongue = { x: b.x, y: b.y, t: 0.16 };
                 loseBug(b, 'frog');
@@ -867,6 +915,7 @@
     function stepSimulation(dt) {
         runTime += dt;
         const { goal, zones, foods, biome } = world;
+        const k = t => (world.power[t] || 6) / 6;      // 1 = needs about 6 points in the matching gene
         stepFrogs(dt);
         crumbs = crumbs.filter(c => (c.life -= dt) > 0 && c.bites > 0);
 
@@ -880,28 +929,31 @@
             // --- What does the ground do to this bug? ---
             let speed = b.moveSpeed, push = 0;
             let drain = 2.6 + b.moveSpeed * 0.032 + g.glow * 0.08;
-            const hurt = (type, amount) => { drain += amount; b.harm[type] = (b.harm[type] || 0) + amount * dt; };
+            // Hazards take a share of energy per step, so sprinting or huge stamina can't replace the right gene
+            const brawn = Math.max(1, b.maxEnergy / 135) * Math.max(1, b.moveSpeed / 88);
+            const hurt = (type, base) => { const amount = base * brawn; drain += amount; b.harm[type] = (b.harm[type] || 0) + amount * dt; };
             b.gliding = false;
             const under = new Set();
             for (const z of zones) if (Math.hypot(b.x - z.x, b.y - z.y) < z.r) under.add(z.type);
             if (under.has('mud')) {
-                speed *= Math.min(1, 0.2 + g.wings * 0.12);
-                hurt('mud', Math.max(0, 13 - g.wings * 1.9));
+                speed *= Math.min(1, 0.2 + g.wings * 0.12 / k('mud'));
+                hurt('mud', Math.max(0, 13 * k('mud') - g.wings * 1.9));
                 b.gliding = g.wings >= 3;
             }
-            if (under.has('spikes')) hurt('spikes', Math.max(0.5, 34 - g.armor * 5.6));
-            if (under.has('heat')) hurt('heat', Math.max(0.5, 34 - g.thermal * 5.6));
-            if (under.has('cold')) hurt('cold', Math.max(0.5, 34 - g.thermal * 5.6));
+            if (under.has('spikes')) hurt('spikes', Math.max(0.5, 34 * k('spikes') - g.armor * 5.6));
+            if (under.has('heat')) hurt('heat', Math.max(0.5, 34 * k('heat') - g.thermal * 5.6));
+            if (under.has('cold')) hurt('cold', Math.max(0.5, 34 * k('cold') - g.thermal * 5.6));
             if (under.has('wind')) {
-                const slip = 1 - clamp(g.climb * 0.12 + (g.size - 4) * 0.06, 0, 0.95);
-                push = 78 * slip * (1 + g.wings * 0.05);
+                const slip = 1 - clamp((g.climb * 0.12 + (g.size - 4) * 0.06) / k('wind'), 0, 0.95);
+                push = 78 * k('wind') * slip * (1 + g.wings * 0.05);
                 hurt('wind', 16 * slip);
             }
             b.climbing = b.climber && !!wallAt(b.x, b.y, b.small, 2);
             if (b.climbing) { speed *= 0.04 + g.climb * 0.035; drain += 9; }
 
             // --- Which way? Better antennae turn harder towards the scent and wobble less. ---
-            const nose = clamp(g.sense / 10 * (biome.dark ? 0.12 + g.glow * 0.13 : 1), 0, 1);
+            const nose = clamp(g.sense / 10 * (biome.dark ? 0.12 + g.glow * 0.13 / k('dark') : 1), 0, 1);
+            if (biome.dark) hurt('dark', (1 - Math.min(1, g.glow / (world.power.dark || 6))) * 7);   // stumbling about in the dark
             const aimX = b.climber || straight < 60 ? goal.x : nav.aimX[cell];
             const aimY = b.climber || straight < 60 ? goal.y : nav.aimY[cell];
             turnTowards(b, Math.atan2(aimY - b.y, aimX - b.x), (0.25 + nose * 6) * dt);
@@ -1273,7 +1325,7 @@
         if (phase !== 'result') return;
         hatchBabies();
         stageNum++;
-        geneBudget = Math.min(46, geneBudget + 3);
+        geneBudget = Math.min(40, geneBudget + 2);
         generateStage(stageNum);
     }
 
@@ -1281,6 +1333,7 @@
         stageNum = 1; generation = 1; variety = 4;
         geneBudget = START_BUDGET;
         stageStars = {};
+        seenBiomes = [];
         dna = { ...START_DNA };
         buildPopulation();
         generateStage(1);

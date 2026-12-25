@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PulseGrid — Rhythm Trainer</title>
+    <style>
+        :root {
+            --bg: #07090f;
+            --panel: #0f131f;
+            --card: #161c2d;
+            --border: #26314a;
+            --text: #f8fafc;
+            --muted: #7c8ba6;
+            --cyan: #00e5ff;
+            --pink: #ff4081;
+            --yellow: #ffeb3b;
+            --green: #00e676;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            background: radial-gradient(circle at 50% 45%, #111829 0%, var(--bg) 75%);
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- TOP STEP SELECTOR BAR --- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            color: var(--cyan);
+            text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+            white-space: nowrap;
+        }
+
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .home-link {
+            background: var(--card);
+            color: var(--text);
+            border: 1.5px solid var(--border);
+            border-radius: 7px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 900;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.12s;
+        }
+        .home-link:hover { border-color: var(--cyan); color: #fff; }
+
+        .steps-menu {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .steps-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-right: 6px;
+        }
+
+        .step-chip {
+            min-width: 30px;
+            height: 28px;
+            padding: 0 6px;
+            background: var(--card);
+            color: var(--muted);
+            border: 1.5px solid var(--border);
+            border-radius: 7px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+        .step-chip:hover { border-color: var(--cyan); color: #fff; }
+        .step-chip.active {
+            background: var(--cyan);
+            color: #050811;
+            border-color: var(--cyan);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+        }
+
+        /* --- CENTER STAGE --- */
+        .stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            gap: 28px;
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        .meter-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            text-align: center;
+        }
+
+        .meter-badge {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .meter-badge span.sub {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--yellow);
+            background: rgba(255, 235, 59, 0.12);
+            border: 1px solid rgba(255, 235, 59, 0.35);
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: 1px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* --- CONNECTED HORIZONTAL BLOCK STRIP --- */
+        .strip-wrap {
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            justify-content: center;
+            padding: 12px 4px;
+        }
+
+        .block-strip {
+            display: flex;
+            width: 100%;
+            border-radius: 16px;
+            overflow: visible;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+        }
+
+        .beat-block {
+            flex: 1;
+            min-width: 0;
+            height: 118px;
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-right-width: 1px;
+            border-left-width: 1px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.08s ease, background 0.08s ease, border-color 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .beat-block:first-child {
+            border-left-width: 2px;
+            border-top-left-radius: 16px;
+            border-bottom-left-radius: 16px;
+        }
+        .beat-block:last-child {
+            border-right-width: 2px;
+            border-top-right-radius: 16px;
+            border-bottom-right-radius: 16px;
+        }
+
+        /* Subtle Beat-1 marker */
+        .beat-block.beat-one::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            width: 18px;
+            height: 3px;
+            border-radius: 999px;
+            background: var(--yellow);
+            opacity: 0.7;
+        }
+
+        /* Main symbol (Number or X) */
+        .beat-symbol {
+            font-size: clamp(20px, 3.2vw, 42px);
+            font-weight: 900;
+            color: var(--muted);
+            line-height: 1;
+            transition: color 0.08s, transform 0.08s;
+        }
+
+        /* Tiny step index under X so you never lose your place in 15/16 */
+        .beat-subnum {
+            position: absolute;
+            bottom: 9px;
+            font-size: 10px;
+            font-weight: 800;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Snare (X) resting state */
+        .beat-block.is-hit {
+            background: rgba(255, 64, 129, 0.12);
+            border-color: rgba(255, 64, 129, 0.45);
+        }
+        .beat-block.is-hit .beat-symbol {
+            color: var(--pink);
+            text-shadow: 0 0 12px rgba(255, 64, 129, 0.45);
+        }
+
+        /* Active Playhead on a Number block */
+        .beat-block.active-now {
+            background: rgba(0, 229, 255, 0.22);
+            border-color: var(--cyan);
+            z-index: 3;
+            transform: translateY(-4px);
+            box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
+        }
+        .beat-block.active-now .beat-symbol {
+            color: #ffffff;
+            transform: scale(1.14);
+        }
+
+        /* Active Playhead on an X (Snare) block */
+        .beat-block.is-hit.active-now {
+            background: var(--pink);
+            border-color: #ffffff;
+            z-index: 4;
+            transform: translateY(-7px) scale(1.03);
+            box-shadow: 0 0 32px rgba(255, 64, 129, 0.85);
+        }
+        .beat-block.is-hit.active-now .beat-symbol {
+            color: #ffffff;
+            text-shadow: 0 0 14px #ffffff;
+            transform: scale(1.22);
+        }
+        .beat-block.is-hit.active-now .beat-subnum {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        /* --- BOTTOM TRANSPORT & CONTROLS --- */
+        .controls-dock {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 14px 20px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .btn {
+            background: var(--card);
+            color: var(--text);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 18px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: all 0.14s;
+        }
+        .btn:hover { border-color: var(--cyan); color: #fff; }
+        .btn:active { transform: scale(0.96); }
+
+        .btn-play {
+            background: var(--green);
+            color: #051b0e;
+            border-color: var(--green);
+            min-width: 126px;
+            justify-content: center;
+            box-shadow: 0 0 18px rgba(0, 230, 118, 0.35);
+        }
+        .btn-play:hover { color: #051b0e; filter: brightness(1.08); }
+        .btn-play.playing {
+            background: var(--pink);
+            border-color: var(--pink);
+            color: #fff;
+            box-shadow: 0 0 18px rgba(255, 64, 129, 0.45);
+        }
+
+        .btn-next {
+            background: rgba(255, 235, 59, 0.14);
+            border-color: var(--yellow);
+            color: var(--yellow);
+        }
+        .btn-next:hover {
+            background: var(--yellow);
+            color: #07090f;
+            box-shadow: 0 0 18px rgba(255, 235, 59, 0.4);
+        }
+
+        .tempo-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #0b0e17;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px 14px;
+        }
+        .tempo-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+        .tempo-val {
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--cyan);
+            min-width: 72px;
+            text-align: right;
+        }
+
+        input[type="range"] {
+            width: 130px;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #26314a;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan);
+            cursor: pointer;
+        }
+
+        @media (max-width: 680px) {
+            .beat-block { height: 84px; }
+            .beat-subnum { font-size: 8px; bottom: 5px; }
+            .controls-dock { padding: 12px; gap: 10px; }
+            input[type="range"] { width: 100px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP BAR: STEP COUNT SELECTOR -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <a class="home-link" href="index.html" title="Back to Index">🏠 Home</a>
+            <div class="brand">🥁 PULSEGRID</div>
+        </div>
+        <div class="steps-menu" id="steps-menu">
+            <span class="steps-label">Steps:</span>
+        </div>
+    </header>
+
+    <!-- MAIN STAGE -->
+    <main class="stage">
+        <div class="meter-header">
+            <div class="meter-badge">
+                <span id="meter-title">7 / 16</span>
+                <span class="sub" id="challenge-tag">Challenge #1</span>
+            </div>
+            <div class="hint">Hear the count on every block • Snare hits on <b style="color:var(--pink);">X</b> • Tap any block to customize</div>
+        </div>
+
+        <div class="strip-wrap">
+            <div class="block-strip" id="block-strip"></div>
+        </div>
+
+        <!-- TRANSPORT & TEMPO CONTROLS -->
+        <div class="controls-dock">
+            <button class="btn btn-play" id="btn-play" onclick="togglePlay()">▶ Play</button>
+
+            <div class="tempo-box">
+                <span class="tempo-label">Tempo</span>
+                <input type="range" id="sl-bpm" min="50" max="220" step="1" value="120" oninput="setBpm(this.value)">
+                <span class="tempo-val" id="val-bpm">120 BPM</span>
+            </div>
+
+            <button class="btn btn-next" onclick="nextChallenge()">Next Pattern →</button>
+        </div>
+    </main>
+
+<script>
+    // =========================================================================
+    // 1. STATE
+    // =========================================================================
+    const MIN_STEPS = 3;
+    const MAX_STEPS = 16;
+
+    let numSteps = 7;          // Start with a classic 7-step odd meter!
+    let pattern = [];          // Array of booleans (true = X snare, false = count only)
+    let challengeNum = 1;
+    let bpm = 120;             // Step speed (quarter/eighth/sixteenth pulse BPM)
+    let isPlaying = false;
+
+    // Web Audio Lookahead Scheduler
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let schedulerTimer = null;
+    let currentStep = 0;
+    let nextNoteTime = 0;
+    const LOOKAHEAD_MS = 25;
+    const SCHEDULE_AHEAD_SEC = 0.1;
+
+    // =========================================================================
+    // 2. WEB AUDIO SYNTH (COUNT CLICK + BEAT-1 ACCENT + SNARE)
+    // =========================================================================
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            // White noise buffer for crisp snare wires
+            const len = Math.floor(audioCtx.sampleRate * 0.25);
+            noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playCountClick(time, isBeatOne) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        // Distinct higher pitch on Beat 1 so odd meters are easy to feel
+        const freq = isBeatOne ? 1050 : 680;
+        osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.65, time + 0.035);
+
+        gain.gain.setValueAtTime(isBeatOne ? 0.22 : 0.12, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + 0.045);
+    }
+
+    function playSnare(time) {
+        // 1. Snare noise snap
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(1100, time);
+        const nGain = audioCtx.createGain();
+        nGain.gain.setValueAtTime(0.32, time);
+        nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        noise.start(time);
+        noise.stop(time + 0.15);
+
+        // 2. Snare drum body punch
+        const osc = audioCtx.createOscillator();
+        const oGain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(210, time);
+        osc.frequency.exponentialRampToValueAtTime(115, time + 0.08);
+        oGain.gain.setValueAtTime(0.28, time);
+        oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+
+        osc.connect(oGain);
+        oGain.connect(audioCtx.destination);
+        osc.start(time);
+        osc.stop(time + 0.1);
+    }
+
+    // =========================================================================
+    // 3. SCHEDULER & VISUAL SYNC
+    // =========================================================================
+    function scheduleStep(stepIdx, time) {
+        // Always play the counting pulse
+        playCountClick(time, stepIdx === 0);
+
+        // Layer the snare where X is marked
+        if (pattern[stepIdx]) {
+            playSnare(time);
+        }
+
+        // Sync UI highlight to the exact audio timestamp
+        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+            if (!isPlaying) return;
+            highlightStep(stepIdx);
+        }, delayMs);
+    }
+
+    function scheduler() {
+        while (nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
+            scheduleStep(currentStep, nextNoteTime);
+            // Step duration: treat BPM as 8th/16th pulse (2 steps per beat for snappy groove feel)
+            const secondsPerStep = (60.0 / bpm) * 0.5;
+            nextNoteTime += secondsPerStep;
+            currentStep = (currentStep + 1) % numSteps;
+        }
+    }
+
+    function togglePlay() {
+        initAudio();
+        isPlaying = !isPlaying;
+        const btn = document.getElementById('btn-play');
+
+        if (isPlaying) {
+            currentStep = 0;
+            nextNoteTime = audioCtx.currentTime + 0.05;
+            schedulerTimer = setInterval(scheduler, LOOKAHEAD_MS);
+            btn.classList.add('playing');
+            btn.innerText = '⏹ Stop';
+        } else {
+            clearInterval(schedulerTimer);
+            clearHighlights();
+            btn.classList.remove('playing');
+            btn.innerText = '▶ Play';
+        }
+    }
+
+    function highlightStep(idx) {
+        const blocks = document.querySelectorAll('.beat-block');
+        blocks.forEach((b, i) => b.classList.toggle('active-now', i === idx));
+    }
+
+    function clearHighlights() {
+        document.querySelectorAll('.beat-block').forEach(b => b.classList.remove('active-now'));
+    }
+
+    // =========================================================================
+    // 4. MUSICAL CHALLENGE PATTERN GENERATOR
+    // =========================================================================
+    function generateChallengePattern(steps) {
+        const arr = new Array(steps).fill(false);
+
+        // Aim for a musical density (~35% to 55% hits)
+        const targetHits = Math.max(2, Math.round(steps * (0.35 + Math.random() * 0.22)));
+
+        // Bias slightly toward beat 1 or syncopated groupings
+        if (Math.random() < 0.7) arr[0] = true;
+
+        let hits = arr.filter(Boolean).length;
+        let guard = 0;
+        while (hits < targetHits && guard < 100) {
+            guard++;
+            const idx = Math.floor(Math.random() * steps);
+            if (!arr[idx]) {
+                // Avoid too many 3-in-a-row clusters unless steps are small
+                const prev2 = arr[(idx - 1 + steps) % steps] && arr[(idx - 2 + steps) % steps];
+                if (!prev2 || Math.random() < 0.25) {
+                    arr[idx] = true;
+                    hits++;
+                }
+            }
+        }
+        return arr;
+    }
+
+    function nextChallenge() {
+        challengeNum++;
+        pattern = generateChallengePattern(numSteps);
+        document.getElementById('challenge-tag').innerText = `Challenge #${challengeNum}`;
+        renderStrip();
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING & CONTROLS
+    // =========================================================================
+    function initStepsMenu() {
+        const menu = document.getElementById('steps-menu');
+        for (let s = MIN_STEPS; s <= MAX_STEPS; s++) {
+            const btn = document.createElement('button');
+            btn.className = 'step-chip' + (s === numSteps ? ' active' : '');
+            btn.id = `step-chip-${s}`;
+            btn.innerText = s;
+            btn.onclick = () => selectSteps(s);
+            menu.appendChild(btn);
+        }
+    }
+
+    function selectSteps(s) {
+        numSteps = s;
+        challengeNum = 1;
+        currentStep = currentStep % numSteps;
+        pattern = generateChallengePattern(numSteps);
+
+        document.querySelectorAll('.step-chip').forEach(c => c.classList.remove('active'));
+        document.getElementById(`step-chip-${s}`).classList.add('active');
+        document.getElementById('meter-title').innerText = `${numSteps} / 16`;
+        document.getElementById('challenge-tag').innerText = `Challenge #1`;
+        renderStrip();
+    }
+
+    function renderStrip() {
+        const strip = document.getElementById('block-strip');
+        strip.innerHTML = '';
+
+        for (let i = 0; i < numSteps; i++) {
+            const isHit = pattern[i];
+            const block = document.createElement('div');
+            block.className = 'beat-block' + (i === 0 ? ' beat-one' : '') + (isHit ? ' is-hit' : '');
+            block.onclick = () => {
+                pattern[i] = !pattern[i];
+                renderStrip();
+            };
+
+            block.innerHTML = `
+                <div class="beat-symbol">${isHit ? 'X' : (i + 1)}</div>
+                <div class="beat-subnum">${isHit ? (i + 1) : ''}</div>
+            `;
+            strip.appendChild(block);
+        }
+    }
+
+    function setBpm(val) {
+        bpm = parseInt(val);
+        document.getElementById('val-bpm').innerText = `${bpm} BPM`;
+    }
+
+    // Spacebar to Play/Stop, Right Arrow for Next Pattern
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            togglePlay();
+        } else if (e.code === 'ArrowRight') {
+            nextChallenge();
+        }
+    });
+
+    // --- BOOT ---
+    initStepsMenu();
+    pattern = generateChallengePattern(numSteps);
+    renderStrip();
+</script>
+</body>
+</html>

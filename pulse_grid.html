@@ -205,7 +205,6 @@
             border-bottom-right-radius: 16px;
         }
 
-        /* Subtle Beat-1 marker */
         .beat-block.beat-one::before {
             content: '';
             position: absolute;
@@ -217,7 +216,6 @@
             opacity: 0.7;
         }
 
-        /* Main symbol (Number or X) */
         .beat-symbol {
             font-size: clamp(20px, 3.2vw, 42px);
             font-weight: 900;
@@ -226,7 +224,6 @@
             transition: color 0.08s, transform 0.08s;
         }
 
-        /* Tiny step index under X so you never lose your place in 15/16 */
         .beat-subnum {
             position: absolute;
             bottom: 9px;
@@ -235,7 +232,6 @@
             color: rgba(255, 255, 255, 0.3);
         }
 
-        /* Snare (X) resting state */
         .beat-block.is-hit {
             background: rgba(255, 64, 129, 0.12);
             border-color: rgba(255, 64, 129, 0.45);
@@ -245,7 +241,6 @@
             text-shadow: 0 0 12px rgba(255, 64, 129, 0.45);
         }
 
-        /* Active Playhead on a Number block */
         .beat-block.active-now {
             background: rgba(0, 229, 255, 0.22);
             border-color: var(--cyan);
@@ -258,7 +253,6 @@
             transform: scale(1.14);
         }
 
-        /* Active Playhead on an X (Snare) block */
         .beat-block.is-hit.active-now {
             background: var(--pink);
             border-color: #ffffff;
@@ -280,12 +274,12 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 14px;
+            gap: 12px;
             flex-wrap: wrap;
             background: var(--panel);
             border: 1px solid var(--border);
             border-radius: 18px;
-            padding: 14px 20px;
+            padding: 14px 18px;
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
         }
 
@@ -294,9 +288,9 @@
             color: var(--text);
             border: 2px solid var(--border);
             border-radius: 12px;
-            padding: 11px 18px;
+            padding: 11px 16px;
             font-family: inherit;
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 900;
             cursor: pointer;
             display: inline-flex;
@@ -311,7 +305,7 @@
             background: var(--green);
             color: #051b0e;
             border-color: var(--green);
-            min-width: 126px;
+            min-width: 118px;
             justify-content: center;
             box-shadow: 0 0 18px rgba(0, 230, 118, 0.35);
         }
@@ -321,6 +315,13 @@
             border-color: var(--pink);
             color: #fff;
             box-shadow: 0 0 18px rgba(255, 64, 129, 0.45);
+        }
+
+        .btn-voice.active {
+            background: rgba(0, 229, 255, 0.18);
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
         }
 
         .btn-next {
@@ -350,15 +351,15 @@
             text-transform: uppercase;
         }
         .tempo-val {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 900;
             color: var(--cyan);
-            min-width: 72px;
+            min-width: 68px;
             text-align: right;
         }
 
         input[type="range"] {
-            width: 130px;
+            width: 120px;
             height: 6px;
             -webkit-appearance: none;
             background: #26314a;
@@ -379,8 +380,8 @@
         @media (max-width: 680px) {
             .beat-block { height: 84px; }
             .beat-subnum { font-size: 8px; bottom: 5px; }
-            .controls-dock { padding: 12px; gap: 10px; }
-            input[type="range"] { width: 100px; }
+            .controls-dock { padding: 12px; gap: 8px; }
+            input[type="range"] { width: 95px; }
         }
     </style>
 </head>
@@ -404,7 +405,7 @@
                 <span id="meter-title">7 / 16</span>
                 <span class="sub" id="challenge-tag">Challenge #1</span>
             </div>
-            <div class="hint">Hear the count on every block • Snare hits on <b style="color:var(--pink);">X</b> • Tap any block to customize</div>
+            <div class="hint">Count out loud with the voice • Snare hits on <b style="color:var(--pink);">X</b> • Tap any block to customize</div>
         </div>
 
         <div class="strip-wrap">
@@ -415,16 +416,19 @@
         <div class="controls-dock">
             <button class="btn btn-play" id="btn-play" onclick="togglePlay()">▶ Play</button>
 
+            <button class="btn btn-voice active" id="btn-voice" onclick="toggleVoice()">🗣️ Voice: On</button>
+
             <div class="tempo-box">
                 <span class="tempo-label">Tempo</span>
-                <input type="range" id="sl-bpm" min="50" max="220" step="1" value="120" oninput="setBpm(this.value)">
-                <span class="tempo-val" id="val-bpm">120 BPM</span>
+                <input type="range" id="sl-bpm" min="50" max="200" step="1" value="100" oninput="setBpm(this.value)">
+                <span class="tempo-val" id="val-bpm">100 BPM</span>
             </div>
 
             <button class="btn btn-next" onclick="nextChallenge()">Next Pattern →</button>
         </div>
     </main>
 
+<script src="sounds/numbers/numbers.js"></script>
 <script>
     // =========================================================================
     // 1. STATE
@@ -432,11 +436,12 @@
     const MIN_STEPS = 3;
     const MAX_STEPS = 16;
 
-    let numSteps = 7;          // Start with a classic 7-step odd meter!
-    let pattern = [];          // Array of booleans (true = X snare, false = count only)
+    let numSteps = 7;
+    let pattern = [];
     let challengeNum = 1;
-    let bpm = 120;             // Step speed (quarter/eighth/sixteenth pulse BPM)
+    let bpm = 100;
     let isPlaying = false;
+    let voiceEnabled = true;
 
     // Web Audio Lookahead Scheduler
     let audioCtx = null;
@@ -446,14 +451,17 @@
     let nextNoteTime = 0;
     const LOOKAHEAD_MS = 25;
     const SCHEDULE_AHEAD_SEC = 0.1;
+    const VOICE_AHEAD_SEC = 0.42;    // words start early: in "thirTEEN" it's the TEEN that lands on the beat
+    let queue = [];                  // beats whose number is lined up, waiting for their click and snare
+    let master = null;               // everything plays through this, so Stop is instant
+    let voiceBus = null;             // only the spoken numbers
 
     // =========================================================================
-    // 2. WEB AUDIO SYNTH (COUNT CLICK + BEAT-1 ACCENT + SNARE)
+    // 2. WEB AUDIO SYNTH + PRE-RECORDED VOICE COUNTER
     // =========================================================================
     function initAudio() {
         if (!audioCtx) {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            // White noise buffer for crisp snare wires
             const len = Math.floor(audioCtx.sampleRate * 0.25);
             noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
             const data = noiseBuffer.getChannelData(0);
@@ -462,26 +470,93 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
+    // Fresh outputs for each run. Dropping the old ones silences anything already queued.
+    function openOutputs() {
+        closeOutputs();
+        master = audioCtx.createGain();
+        master.connect(audioCtx.destination);
+        openVoiceBus();
+    }
+    function openVoiceBus() {
+        if (voiceBus) voiceBus.disconnect();
+        voiceBus = audioCtx.createGain();
+        voiceBus.connect(master);
+        lastVoice = null;
+    }
+    function closeOutputs() {
+        if (master) master.disconnect();
+        if (voiceBus) voiceBus.disconnect();
+        master = voiceBus = lastVoice = null;
+    }
+
+    // --- Spoken numbers: pre-recorded in sounds/numbers/, decoded as soon as the page loads ---
+    let voiceTiers = [];             // [{ ms, clips: [{ buffer, lead }] }], longest clips first
+    let lastVoice = null;
+
+    async function loadVoice() {
+        try {
+            const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            const decoder = new Offline(1, 1, 44100);
+            const decode = clip => new Promise((ok, fail) => {
+                const bytes = Uint8Array.from(atob(clip.flac), c => c.charCodeAt(0));
+                decoder.decodeAudioData(bytes.buffer, buffer => ok({ buffer, lead: clip.lead }), fail);
+            });
+            voiceTiers = await Promise.all(window.NUMBER_CLIPS.map(async t => ({ ms: t.ms, clips: await Promise.all(t.clips.map(decode)) })));
+        } catch (e) {
+            console.error('Spoken numbers could not be loaded', e);
+            voiceEnabled = false;
+            const btn = document.getElementById('btn-voice');
+            btn.classList.remove('active');
+            btn.disabled = true;
+            btn.innerText = '🔇 No voice';
+        }
+    }
+
+    function playNumber(num, beatTime, stepSec) {
+        if (!voiceEnabled || !voiceTiers.length) return null;
+        // The most natural version that still fits in one step
+        const tier = voiceTiers.find(t => t.ms <= stepSec * 1100) || voiceTiers[voiceTiers.length - 1];
+        const { buffer, lead } = tier.clips[num - 1];
+        const start = Math.max(audioCtx.currentTime, beatTime - lead);
+
+        // One mouth: the previous number stops as the next one begins
+        if (lastVoice && lastVoice.end > start) {
+            lastVoice.gain.gain.setValueAtTime(1, start);
+            lastVoice.gain.gain.linearRampToValueAtTime(0, start + 0.012);
+        }
+        const src = audioCtx.createBufferSource();
+        const gain = audioCtx.createGain();
+        src.buffer = buffer;
+        src.connect(gain);
+        gain.connect(voiceBus);
+        src.start(start);
+        lastVoice = { gain, end: start + buffer.duration };
+        return gain;
+    }
+
     function playCountClick(time, isBeatOne) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
-        // Distinct higher pitch on Beat 1 so odd meters are easy to feel
         const freq = isBeatOne ? 1050 : 680;
         osc.frequency.setValueAtTime(freq, time);
         osc.frequency.exponentialRampToValueAtTime(freq * 0.65, time + 0.035);
 
-        gain.gain.setValueAtTime(isBeatOne ? 0.22 : 0.12, time);
+        // Keep click slightly softer when spoken voice is on so the voice is crystal clear
+        const vol = voiceEnabled
+            ? (isBeatOne ? 0.14 : 0.05)
+            : (isBeatOne ? 0.22 : 0.12);
+
+        gain.gain.setValueAtTime(vol, time);
         gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
 
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
+        gain.connect(master);
         osc.start(time);
         osc.stop(time + 0.045);
     }
 
     function playSnare(time) {
-        // 1. Snare noise snap
         const noise = audioCtx.createBufferSource();
         noise.buffer = noiseBuffer;
         const filter = audioCtx.createBiquadFilter();
@@ -493,11 +568,10 @@
 
         noise.connect(filter);
         filter.connect(nGain);
-        nGain.connect(audioCtx.destination);
+        nGain.connect(master);
         noise.start(time);
         noise.stop(time + 0.15);
 
-        // 2. Snare drum body punch
         const osc = audioCtx.createOscillator();
         const oGain = audioCtx.createGain();
         osc.type = 'triangle';
@@ -507,7 +581,7 @@
         oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
 
         osc.connect(oGain);
-        oGain.connect(audioCtx.destination);
+        oGain.connect(master);
         osc.start(time);
         osc.stop(time + 0.1);
     }
@@ -515,30 +589,36 @@
     // =========================================================================
     // 3. SCHEDULER & VISUAL SYNC
     // =========================================================================
-    function scheduleStep(stepIdx, time) {
-        // Always play the counting pulse
+    function scheduleStep({ stepIdx, time, word }) {
         playCountClick(time, stepIdx === 0);
 
-        // Layer the snare where X is marked
         if (pattern[stepIdx]) {
             playSnare(time);
+            if (word) word.disconnect();     // this block was just switched to X
         }
 
-        // Sync UI highlight to the exact audio timestamp
+        const run = playRun;
         const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
         setTimeout(() => {
-            if (!isPlaying) return;
+            if (!isPlaying || run !== playRun) return;
             highlightStep(stepIdx);
         }, delayMs);
     }
 
+    let playRun = 0;
+
     function scheduler() {
-        while (nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
-            scheduleStep(currentStep, nextNoteTime);
-            // Step duration: treat BPM as 8th/16th pulse (2 steps per beat for snappy groove feel)
+        // 1. Line up beats, starting each number early enough
+        while (nextNoteTime < audioCtx.currentTime + VOICE_AHEAD_SEC) {
             const secondsPerStep = (60.0 / bpm) * 0.5;
+            const word = pattern[currentStep] ? null : playNumber(currentStep + 1, nextNoteTime, secondsPerStep);
+            queue.push({ stepIdx: currentStep, time: nextNoteTime, word });
             nextNoteTime += secondsPerStep;
             currentStep = (currentStep + 1) % numSteps;
+        }
+        // 2. Clicks and snares are decided late, so tapping a block is heard straight away
+        while (queue.length && queue[0].time < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
+            scheduleStep(queue.shift());
         }
     }
 
@@ -548,17 +628,29 @@
         const btn = document.getElementById('btn-play');
 
         if (isPlaying) {
+            openOutputs();
+            playRun++;
             currentStep = 0;
-            nextNoteTime = audioCtx.currentTime + 0.05;
+            queue = [];
+            nextNoteTime = audioCtx.currentTime + 0.35;
             schedulerTimer = setInterval(scheduler, LOOKAHEAD_MS);
             btn.classList.add('playing');
             btn.innerText = '⏹ Stop';
         } else {
             clearInterval(schedulerTimer);
+            closeOutputs();
             clearHighlights();
             btn.classList.remove('playing');
             btn.innerText = '▶ Play';
         }
+    }
+
+    function toggleVoice() {
+        voiceEnabled = !voiceEnabled;
+        const btn = document.getElementById('btn-voice');
+        btn.classList.toggle('active', voiceEnabled);
+        btn.innerText = voiceEnabled ? '🗣️ Voice: On' : '🔇 Voice: Off';
+        if (isPlaying) openVoiceBus();   // silences a number that is already queued
     }
 
     function highlightStep(idx) {
@@ -575,11 +667,8 @@
     // =========================================================================
     function generateChallengePattern(steps) {
         const arr = new Array(steps).fill(false);
-
-        // Aim for a musical density (~35% to 55% hits)
         const targetHits = Math.max(2, Math.round(steps * (0.35 + Math.random() * 0.22)));
 
-        // Bias slightly toward beat 1 or syncopated groupings
         if (Math.random() < 0.7) arr[0] = true;
 
         let hits = arr.filter(Boolean).length;
@@ -588,7 +677,6 @@
             guard++;
             const idx = Math.floor(Math.random() * steps);
             if (!arr[idx]) {
-                // Avoid too many 3-in-a-row clusters unless steps are small
                 const prev2 = arr[(idx - 1 + steps) % steps] && arr[(idx - 2 + steps) % steps];
                 if (!prev2 || Math.random() < 0.25) {
                     arr[idx] = true;
@@ -660,7 +748,6 @@
         document.getElementById('val-bpm').innerText = `${bpm} BPM`;
     }
 
-    // Spacebar to Play/Stop, Right Arrow for Next Pattern
     window.addEventListener('keydown', (e) => {
         if (e.code === 'Space') {
             e.preventDefault();
@@ -671,6 +758,7 @@
     });
 
     // --- BOOT ---
+    loadVoice();
     initStepsMenu();
     pattern = generateChallengePattern(numSteps);
     renderStrip();

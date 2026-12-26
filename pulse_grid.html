@@ -120,9 +120,9 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: safe center;
             padding: 20px;
-            gap: 28px;
+            gap: 24px;
             min-height: 0;
             overflow-y: auto;
         }
@@ -269,6 +269,102 @@
             color: rgba(255, 255, 255, 0.85);
         }
 
+        /* --- PATTERN CHAIN --- */
+        .chain-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-width: 1120px;
+            flex-shrink: 0;
+        }
+        .chain-arrow { color: var(--muted); font-weight: 900; }
+        .chain-item {
+            display: flex;
+            align-items: stretch;
+            height: 36px;
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .chain-item button, .chain-add {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 900;
+            color: var(--text);
+            background: none;
+            border: 0;
+            padding: 0 10px;
+            min-width: 34px;
+            cursor: pointer;
+        }
+        .chain-item button + button { border-left: 1px solid var(--border); padding: 0 6px; }
+        .chain-item button:hover { background: rgba(255, 255, 255, 0.08); }
+        .chain-item .letter { color: var(--pat); margin-right: 5px; }
+        .chain-item.selected { border-color: var(--pat); }
+        .chain-item.sounding { background: rgba(0, 229, 255, 0.2); }
+        .chain-add {
+            height: 36px;
+            border: 2px dashed var(--border);
+            border-radius: 10px;
+            color: var(--green);
+        }
+        .chain-add:hover { border-color: var(--green); }
+        .chain-add:disabled { opacity: 0.4; cursor: default; }
+
+        /* Several patterns: each is its own strip, and together they show the whole loop */
+        .chain-strips {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            gap: 14px;
+        }
+        .pattern { width: 100%; }
+        .chained { padding: 0; }
+        .chained .pattern { width: auto; }
+        .chained .pattern-name { display: block; }
+        .pattern-name {
+            display: none;
+            height: 20px;
+            font-size: 12px;
+            font-weight: 900;
+            color: var(--pat);
+            white-space: nowrap;
+        }
+        .chained .block-strip { box-shadow: 0 0 0 1px var(--border); }
+        .chained .pattern.sounding .block-strip { box-shadow: 0 0 0 2px var(--pat), 0 0 22px rgba(0, 229, 255, 0.2); }
+        .chained .beat-block { flex: none; width: var(--size); height: var(--tall); }
+        .chained .beat-symbol { font-size: calc(var(--size) * 0.46); }
+        .chained .beat-block.beat-one::before { top: 4px; width: 50%; background: var(--pat); opacity: 1; }
+        .chained .beat-subnum { font-size: clamp(8px, calc(var(--size) * 0.22), 11px); bottom: 3px; }
+        .chained .block-strip, .chained .beat-block:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+        .chained .block-strip, .chained .beat-block:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+
+        /* --- GROOVE LAYER: kick and snare under the blocks --- */
+        .groove-lane { display: flex; height: 20px; padding-top: 4px; }
+        .groove-cell {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+            font-size: 11px;
+            line-height: 16px;
+            font-weight: 900;
+            color: var(--border);
+        }
+        .chained .groove-cell { flex: none; width: var(--size); }
+        .groove-cell.kick, .groove-cell.snare { border-radius: 5px; box-shadow: inset 0 0 0 1px currentColor; }
+        .groove-cell.kick { color: #ff9100; }
+        .groove-cell.snare { color: #40c4ff; }
+        .groove-cell.kick.active-now { background: #ff9100; color: #07090f; }
+        .groove-cell.snare.active-now { background: #40c4ff; color: #07090f; }
+
+        .groove-box { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; }
+        .groove-box .tempo-label { margin-right: 6px; }
+        .groove-box .step-chip.active { background: #ff9100; border-color: #ff9100; box-shadow: 0 0 12px rgba(255, 145, 0, 0.45); }
+
         /* --- BOTTOM TRANSPORT & CONTROLS --- */
         .controls-dock {
             display: flex;
@@ -381,6 +477,9 @@
             .beat-block { height: 84px; }
             .beat-subnum { font-size: 8px; bottom: 5px; }
             .controls-dock { padding: 12px; gap: 8px; }
+            .stage { padding: 14px 10px; gap: 16px; }
+            .meter-badge { font-size: 20px; letter-spacing: 0; }
+            .meter-badge span.sub { white-space: nowrap; }
             input[type="range"] { width: 95px; }
         }
     </style>
@@ -394,7 +493,7 @@
             <div class="brand">🥁 PULSEGRID</div>
         </div>
         <div class="steps-menu" id="steps-menu">
-            <span class="steps-label">Steps:</span>
+            <span class="steps-label" id="steps-label">Steps:</span>
         </div>
     </header>
 
@@ -405,11 +504,13 @@
                 <span id="meter-title">7 / 16</span>
                 <span class="sub" id="challenge-tag">Challenge #1</span>
             </div>
-            <div class="hint">Count out loud with the voice • Snare hits on <b style="color:var(--pink);">X</b> • Tap any block to customize</div>
+            <div class="hint">Count out loud with the voice • Pop on every <b style="color:var(--pink);">X</b> • Tap any block to customize</div>
         </div>
 
-        <div class="strip-wrap">
-            <div class="block-strip" id="block-strip"></div>
+        <div class="chain-bar" id="chain-bar"></div>
+
+        <div class="strip-wrap" id="strip-wrap">
+            <div class="chain-strips" id="chain-strips"></div>
         </div>
 
         <!-- TRANSPORT & TEMPO CONTROLS -->
@@ -424,7 +525,11 @@
                 <span class="tempo-val" id="val-bpm">100 BPM</span>
             </div>
 
-            <button class="btn btn-next" onclick="nextChallenge()">Next Pattern →</button>
+            <div class="groove-box" id="groove-box" title="Adds a steady kick and snare under the whole loop">
+                <span class="tempo-label">Groove</span>
+            </div>
+
+            <button class="btn btn-next" id="btn-next" onclick="nextChallenge()">Next Pattern →</button>
         </div>
     </main>
 
@@ -433,11 +538,16 @@
     // =========================================================================
     // 1. STATE
     // =========================================================================
-    const MIN_STEPS = 3;
+    const MIN_STEPS = 2;
     const MAX_STEPS = 16;
 
-    let numSteps = 7;
-    let pattern = [];
+    const MAX_PATTERNS = 8;
+    const PATTERN_COLORS = ['#ffeb3b', '#00e676', '#ff9100', '#b388ff', '#40c4ff', '#ff8a80', '#c6ff00', '#f48fb1'];
+
+    // The loop: one or more patterns played one after the other. hits[i] is true for a pop (X).
+    let chain = [];
+    let groove = 0;                  // steps per kick-and-snare bar under the whole loop, 0 = off
+    let selected = null;             // the pattern that the Steps buttons change
     let challengeNum = 1;
     let bpm = 100;
     let isPlaying = false;
@@ -447,12 +557,13 @@
     let audioCtx = null;
     let noiseBuffer = null;
     let schedulerTimer = null;
-    let currentStep = 0;
+    let next = null;                 // { pat, step } to line up next
     let nextNoteTime = 0;
+    let sounding = null;             // { pat, step } lit up right now
     const LOOKAHEAD_MS = 25;
     const SCHEDULE_AHEAD_SEC = 0.1;
     const VOICE_AHEAD_SEC = 0.42;    // words start early: in "thirTEEN" it's the TEEN that lands on the beat
-    let queue = [];                  // beats whose number is lined up, waiting for their click and snare
+    let queue = [];                  // beats whose number is lined up, waiting for their click and pop
     let master = null;               // everything plays through this, so Stop is instant
     let voiceBus = null;             // only the spoken numbers
 
@@ -474,9 +585,12 @@
     function openOutputs() {
         closeOutputs();
         master = audioCtx.createGain();
+        master.gain.value = mixLevel();
         master.connect(audioCtx.destination);
         openVoiceBus();
     }
+    // A little headroom when the kick plays too, so nothing distorts
+    const mixLevel = () => groove ? 0.75 : 1;
     function openVoiceBus() {
         if (voiceBus) voiceBus.disconnect();
         voiceBus = audioCtx.createGain();
@@ -518,6 +632,8 @@
         const tier = voiceTiers.find(t => t.ms <= stepSec * 1100) || voiceTiers[voiceTiers.length - 1];
         const { buffer, lead } = tier.clips[num - 1];
         const start = Math.max(audioCtx.currentTime, beatTime - lead);
+        const skip = start - (beatTime - lead);     // lined up late: join the word part-way, still on the beat
+        if (skip >= buffer.duration) return null;
 
         // One mouth: the previous number stops as the next one begins
         if (lastVoice && lastVoice.end > start) {
@@ -529,8 +645,12 @@
         src.buffer = buffer;
         src.connect(gain);
         gain.connect(voiceBus);
-        src.start(start);
-        lastVoice = { gain, end: start + buffer.duration };
+        if (skip > 0) {
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(1, start + 0.006);
+        }
+        src.start(start, skip);
+        lastVoice = { gain, end: start + buffer.duration - skip };
         return gain;
     }
 
@@ -556,52 +676,106 @@
         osc.stop(time + 0.045);
     }
 
-    function playSnare(time) {
+    // X: a short bubbly pop, made by a pitch that jumps up very quickly
+    function playPop(time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, time);
+        osc.frequency.exponentialRampToValueAtTime(1300, time + 0.05);
+        gain.gain.setValueAtTime(0, time);
+        gain.gain.linearRampToValueAtTime(0.6, time + 0.003);
+        gain.gain.setValueAtTime(0.6, time + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.085);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(time);
+        osc.stop(time + 0.09);
+    }
+
+    // --- Groove layer: a deep kick and a long, round snare, next to the short X pop ---
+    function playKick(time) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';           // a few overtones, so small speakers can play it too
+        osc.frequency.setValueAtTime(170, time);
+        osc.frequency.exponentialRampToValueAtTime(48, time + 0.09);
+        gain.gain.setValueAtTime(0.5, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(time);
+        osc.stop(time + 0.21);
+    }
+
+    function playGrooveSnare(time) {
+        // Long rattle: holds for a moment, then rings out
         const noise = audioCtx.createBufferSource();
         noise.buffer = noiseBuffer;
+        noise.loop = true;
         const filter = audioCtx.createBiquadFilter();
-        filter.type = 'highpass';
-        filter.frequency.setValueAtTime(1100, time);
-        const nGain = audioCtx.createGain();
-        nGain.gain.setValueAtTime(0.32, time);
-        nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
-
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1900, time);
+        filter.Q.setValueAtTime(0.5, time);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.55, time);
+        gain.gain.setValueAtTime(0.55, time + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.34);
         noise.connect(filter);
-        filter.connect(nGain);
-        nGain.connect(master);
+        filter.connect(gain);
+        gain.connect(master);
         noise.start(time);
-        noise.stop(time + 0.15);
+        noise.stop(time + 0.35);
 
+        // Drum body
         const osc = audioCtx.createOscillator();
-        const oGain = audioCtx.createGain();
+        const body = audioCtx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(210, time);
-        osc.frequency.exponentialRampToValueAtTime(115, time + 0.08);
-        oGain.gain.setValueAtTime(0.28, time);
-        oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
-
-        osc.connect(oGain);
-        oGain.connect(master);
+        osc.frequency.setValueAtTime(240, time);
+        osc.frequency.exponentialRampToValueAtTime(160, time + 0.1);
+        body.gain.setValueAtTime(0.3, time);
+        body.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+        osc.connect(body);
+        body.connect(master);
         osc.start(time);
-        osc.stop(time + 0.1);
+        osc.stop(time + 0.17);
+    }
+
+    // The groove counts through the whole loop, ignoring where patterns start and stop.
+    // It restarts with the loop, so its last bar is cut short when it doesn't fit.
+    function grooveAt(pat, step) {
+        if (!groove) return '';
+        let pos = step;
+        for (const p of chain) {
+            if (p === pat) break;
+            pos += p.hits.length;
+        }
+        pos %= groove;
+        return pos === 0 ? 'kick' : pos === Math.ceil(groove / 2) ? 'snare' : '';
+    }
+
+    function setGroove(g) {
+        groove = g;
+        if (master) master.gain.setTargetAtTime(mixLevel(), audioCtx.currentTime, 0.02);
+        document.querySelectorAll('#groove-box .step-chip').forEach(c => c.classList.toggle('active', +c.dataset.groove === g));
+        render();
     }
 
     // =========================================================================
     // 3. SCHEDULER & VISUAL SYNC
     // =========================================================================
-    function scheduleStep({ stepIdx, time, word }) {
-        playCountClick(time, stepIdx === 0);
-
-        if (pattern[stepIdx]) {
-            playSnare(time);
-            if (word) word.disconnect();     // this block was just switched to X
-        }
+    function scheduleStep({ pat, step, time, word }) {
+        playCountClick(time, step === 0);
+        if (pat.hits[step]) playPop(time);
+        const beat = grooveAt(pat, step);
+        if (beat === 'kick') playKick(time);
+        if (beat === 'snare') playGrooveSnare(time);
 
         const run = playRun;
         const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
         setTimeout(() => {
             if (!isPlaying || run !== playRun) return;
-            highlightStep(stepIdx);
+            highlightStep(pat, step);
         }, delayMs);
     }
 
@@ -611,15 +785,34 @@
         // 1. Line up beats, starting each number early enough
         while (nextNoteTime < audioCtx.currentTime + VOICE_AHEAD_SEC) {
             const secondsPerStep = (60.0 / bpm) * 0.5;
-            const word = pattern[currentStep] ? null : playNumber(currentStep + 1, nextNoteTime, secondsPerStep);
-            queue.push({ stepIdx: currentStep, time: nextNoteTime, word });
+            const { pat, step } = next;
+            const word = pat.hits[step] ? null : playNumber(step + 1, nextNoteTime, secondsPerStep);
+            queue.push({ pat, step, time: nextNoteTime, word });
             nextNoteTime += secondsPerStep;
-            currentStep = (currentStep + 1) % numSteps;
+            next = step + 1 < pat.hits.length
+                ? { pat, step: step + 1 }
+                : { pat: chain[(chain.indexOf(pat) + 1) % chain.length], step: 0 };
         }
-        // 2. Clicks and snares are decided late, so tapping a block is heard straight away
+        // 2. Clicks, pops and the groove are decided late, so tapping a block is heard straight away
         while (queue.length && queue[0].time < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
             scheduleStep(queue.shift());
         }
+    }
+
+    // Something changed while playing: line up the coming beats again, without missing a beat.
+    // If the pattern being played was removed, carry on with the one that took its place.
+    function replan(removedIndex = 0) {
+        if (!isPlaying) return;
+        if (queue.length) {
+            next = { pat: queue[0].pat, step: queue[0].step };
+            nextNoteTime = queue[0].time;
+            queue.forEach(q => q.word && q.word.disconnect());
+            queue = [];
+        }
+        const at = chain.indexOf(next.pat);
+        if (at < 0) next = { pat: chain[removedIndex % chain.length], step: 0 };
+        else if (next.step >= next.pat.hits.length) next = { pat: chain[(at + 1) % chain.length], step: 0 };
+        scheduler();
     }
 
     function togglePlay() {
@@ -630,7 +823,7 @@
         if (isPlaying) {
             openOutputs();
             playRun++;
-            currentStep = 0;
+            next = { pat: chain[0], step: 0 };
             queue = [];
             nextNoteTime = audioCtx.currentTime + 0.35;
             schedulerTimer = setInterval(scheduler, LOOKAHEAD_MS);
@@ -653,13 +846,26 @@
         if (isPlaying) openVoiceBus();   // silences a number that is already queued
     }
 
-    function highlightStep(idx) {
-        const blocks = document.querySelectorAll('.beat-block');
-        blocks.forEach((b, i) => b.classList.toggle('active-now', i === idx));
+    function highlightStep(pat, step) {
+        const newPattern = !sounding || sounding.pat !== pat;
+        clearHighlights();
+        if (!chain.includes(pat)) return;
+        sounding = { pat, step };
+        showSounding();
+        if (newPattern && chain.length > 1) pat.view.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function showSounding() {
+        const { pat, step } = sounding;
+        if (pat.blocks[step]) pat.blocks[step].classList.add('active-now');
+        if (groove && pat.lane.children[step]) pat.lane.children[step].classList.add('active-now');
+        pat.view.classList.add('sounding');
+        pat.chip.classList.add('sounding');
     }
 
     function clearHighlights() {
-        document.querySelectorAll('.beat-block').forEach(b => b.classList.remove('active-now'));
+        sounding = null;
+        document.querySelectorAll('.active-now, .sounding').forEach(b => b.classList.remove('active-now', 'sounding'));
     }
 
     // =========================================================================
@@ -667,7 +873,7 @@
     // =========================================================================
     function generateChallengePattern(steps) {
         const arr = new Array(steps).fill(false);
-        const targetHits = Math.max(2, Math.round(steps * (0.35 + Math.random() * 0.22)));
+        const targetHits = Math.max(steps > 2 ? 2 : 1, Math.round(steps * (0.35 + Math.random() * 0.22)));
 
         if (Math.random() < 0.7) arr[0] = true;
 
@@ -687,11 +893,48 @@
         return arr;
     }
 
+    function setChallenge(n) {
+        challengeNum = n;
+        document.getElementById('challenge-tag').innerText = `Challenge #${n}`;
+    }
+
+    // New hits everywhere. The lengths stay as they are.
     function nextChallenge() {
-        challengeNum++;
-        pattern = generateChallengePattern(numSteps);
-        document.getElementById('challenge-tag').innerText = `Challenge #${challengeNum}`;
-        renderStrip();
+        chain.forEach(pat => pat.hits = generateChallengePattern(pat.hits.length));
+        setChallenge(challengeNum + 1);
+        render();
+        replan();
+    }
+
+    function addPattern(steps) {
+        if (chain.length >= MAX_PATTERNS) return;
+        const color = PATTERN_COLORS.find(c => !chain.some(p => p.color === c));
+        selected = { hits: generateChallengePattern(steps), color };
+        chain.push(selected);
+        render();
+        replan();
+    }
+
+    function removePattern(pat) {
+        if (chain.length < 2) return;
+        const at = chain.indexOf(pat);
+        chain.splice(at, 1);
+        if (selected === pat) selected = chain[Math.min(at, chain.length - 1)];
+        if (sounding && sounding.pat === pat) clearHighlights();
+        render();
+        replan(at);
+    }
+
+    function selectPattern(pat) {
+        selected = pat;
+        render();
+    }
+
+    function rerollPattern(pat) {
+        selected = pat;
+        pat.hits = generateChallengePattern(pat.hits.length);
+        render();
+        replan();
     }
 
     // =========================================================================
@@ -701,7 +944,7 @@
         const menu = document.getElementById('steps-menu');
         for (let s = MIN_STEPS; s <= MAX_STEPS; s++) {
             const btn = document.createElement('button');
-            btn.className = 'step-chip' + (s === numSteps ? ' active' : '');
+            btn.className = 'step-chip';
             btn.id = `step-chip-${s}`;
             btn.innerText = s;
             btn.onclick = () => selectSteps(s);
@@ -709,39 +952,134 @@
         }
     }
 
-    function selectSteps(s) {
-        numSteps = s;
-        challengeNum = 1;
-        currentStep = currentStep % numSteps;
-        pattern = generateChallengePattern(numSteps);
-
-        document.querySelectorAll('.step-chip').forEach(c => c.classList.remove('active'));
-        document.getElementById(`step-chip-${s}`).classList.add('active');
-        document.getElementById('meter-title').innerText = `${numSteps} / 16`;
-        document.getElementById('challenge-tag').innerText = `Challenge #1`;
-        renderStrip();
-    }
-
-    function renderStrip() {
-        const strip = document.getElementById('block-strip');
-        strip.innerHTML = '';
-
-        for (let i = 0; i < numSteps; i++) {
-            const isHit = pattern[i];
-            const block = document.createElement('div');
-            block.className = 'beat-block' + (i === 0 ? ' beat-one' : '') + (isHit ? ' is-hit' : '');
-            block.onclick = () => {
-                pattern[i] = !pattern[i];
-                renderStrip();
-            };
-
-            block.innerHTML = `
-                <div class="beat-symbol">${isHit ? 'X' : (i + 1)}</div>
-                <div class="beat-subnum">${isHit ? (i + 1) : ''}</div>
-            `;
-            strip.appendChild(block);
+    function initGrooveMenu() {
+        for (const g of [0, 2, 3, 4, 5, 6, 7, 8, 9]) {
+            const btn = make('button', 'step-chip' + (g ? '' : ' active'), g || 'Off', () => setGroove(g));
+            btn.dataset.groove = g;
+            document.getElementById('groove-box').append(btn);
         }
     }
+
+    function selectSteps(s) {
+        selected.hits = generateChallengePattern(s);
+        if (chain.length === 1) setChallenge(1);
+        render();
+        replan();
+    }
+
+    function toggleBlock(pat, i) {
+        pat.hits[i] = !pat.hits[i];
+        selected = pat;
+        render();
+        if (queue.some(q => q.pat === pat && q.step === i)) replan();
+    }
+
+    const letter = pat => String.fromCharCode(65 + chain.indexOf(pat));
+
+    function make(tag, className, html, onclick) {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (html !== undefined) el.innerHTML = html;
+        if (onclick) el.onclick = onclick;
+        return el;
+    }
+
+    function render() {
+        const many = chain.length > 1;
+        const lengths = chain.map(p => p.hits.length);
+        document.getElementById('meter-title').innerText = many
+            ? `${lengths.join(' + ')} = ${lengths.reduce((a, b) => a + b)}`
+            : `${lengths[0]} / 16`;
+        document.getElementById('meter-title').style.fontSize = chain.length > 4 ? '18px' : '';
+        document.getElementById('steps-label').innerText = many ? `Pattern ${letter(selected)} steps:` : 'Steps:';
+        document.getElementById('btn-next').innerText = many ? 'Next Patterns →' : 'Next Pattern →';
+        for (let s = MIN_STEPS; s <= MAX_STEPS; s++) {
+            document.getElementById(`step-chip-${s}`).classList.toggle('active', s === selected.hits.length);
+        }
+
+        const bar = document.getElementById('chain-bar');
+        const strips = document.getElementById('chain-strips');
+        bar.innerHTML = strips.innerHTML = '';
+        document.getElementById('strip-wrap').classList.toggle('chained', many);
+
+        chain.forEach((pat, n) => {
+            const name = letter(pat);
+
+            // Its button in the chain bar
+            pat.chip = make('div', 'chain-item' + (pat === selected ? ' selected' : ''));
+            pat.chip.style.setProperty('--pat', pat.color);
+            const pick = make('button', '', `<span class="letter">${name}</span>${pat.hits.length}`, () => selectPattern(pat));
+            const dice = make('button', '', '🎲', () => rerollPattern(pat));
+            const del = make('button', '', '✕', () => removePattern(pat));
+            pick.title = `Pick pattern ${name}, then choose its steps at the top`;
+            dice.title = `New hits for pattern ${name}`;
+            del.title = `Remove pattern ${name}`;
+            pat.chip.append(pick, dice, del);
+            if (many) {
+                bar.append(pat.chip, make('span', 'chain-arrow', n < chain.length - 1 ? '→' : '↻'));
+            }
+
+            // Its blocks
+            pat.view = make('div', 'pattern');
+            pat.view.style.setProperty('--pat', pat.color);
+            const strip = make('div', 'block-strip');
+            pat.blocks = pat.hits.map((isHit, i) => make(
+                'div',
+                'beat-block' + (i === 0 ? ' beat-one' : '') + (isHit ? ' is-hit' : ''),
+                `<div class="beat-symbol">${isHit ? 'X' : (i + 1)}</div>
+                 <div class="beat-subnum">${isHit ? (i + 1) : ''}</div>`,
+                () => toggleBlock(pat, i)
+            ));
+            strip.append(...pat.blocks);
+            pat.view.append(make('div', 'pattern-name', `${name} · ${pat.hits.length}`), strip);
+            if (groove) {
+                pat.lane = make('div', 'groove-lane');
+                pat.hits.forEach((_, i) => {
+                    const beat = grooveAt(pat, i);
+                    pat.lane.append(make('div', `groove-cell ${beat}`, beat ? beat[0].toUpperCase() : '·'));
+                });
+                pat.view.append(pat.lane);
+            }
+            strips.append(pat.view);
+        });
+
+        const add = make('button', 'chain-add', '+ Add pattern', () => addPattern(4));
+        add.disabled = chain.length >= MAX_PATTERNS;
+        bar.append(add);
+
+        fitChain();
+        if (sounding) showSounding();
+    }
+
+    // Use the biggest blocks that let the whole loop show at once
+    function fitChain() {
+        if (chain.length < 2) return;
+        const GAP = 14, NAME = 20 + (groove ? 20 : 0);       // the name above and the groove below
+        const strips = document.getElementById('chain-strips');
+        const stage = document.querySelector('.stage');
+        const css = getComputedStyle(stage);
+        const width = strips.clientWidth;
+        let room = stage.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - 3 * parseFloat(css.rowGap);
+        for (const el of stage.children) if (el.id !== 'strip-wrap') room -= el.offsetHeight;
+
+        const longest = Math.max(...chain.map(p => p.hits.length));
+        const biggest = Math.min(84, Math.floor(width / longest));
+        const tall = size => Math.max(40, Math.round(size * 1.2));
+        const smallest = Math.min(biggest, 30);
+        let size = biggest;
+        for (; size > smallest; size--) {
+            let rows = 1, x = 0;
+            for (const p of chain) {
+                const w = p.hits.length * size;
+                if (x && x + GAP + w > width) { rows++; x = 0; }
+                x += (x ? GAP : 0) + w;
+            }
+            if (rows * (tall(size) + NAME) + (rows - 1) * GAP <= room) break;
+        }
+        strips.style.setProperty('--size', size + 'px');
+        strips.style.setProperty('--tall', tall(size) + 'px');
+    }
+    window.addEventListener('resize', fitChain);
 
     function setBpm(val) {
         bpm = parseInt(val);
@@ -760,8 +1098,8 @@
     // --- BOOT ---
     loadVoice();
     initStepsMenu();
-    pattern = generateChallengePattern(numSteps);
-    renderStrip();
+    initGrooveMenu();
+    addPattern(7);
 </script>
 </body>
 </html>
